@@ -4,7 +4,7 @@ Subscribers in MMORPG Tycoon 2 ride the monsters of your world on long trips.
 
 > 🛟 **Need help or found a bug?** Get support at [support.doodesch.de/mounts](https://support.doodesch.de/mounts).
 
-![Subscribers riding cows and a boar](assets/screenshots/riders.png)
+![MT2 Mounts - Your subscribers ride the monsters of your world](assets/brand/banner.png)
 
 ## What it does
 
@@ -17,6 +17,8 @@ Subscribers in MMORPG Tycoon 2 ride the monsters of your world on long trips.
 
 24 animals can carry riders: armadillo, bear, boar, capybara, cat, chained dragon, cow, crocodile, frog, goat, gorilla, isopod, lion, lizard, panda, rat, rhino, skeleton dog, spider, tortoise, triceratops, walrus, wolf and worm.
 
+![Subscribers riding a cow, a cat, a spider and a gorilla](assets/screenshots/riders.png)
+
 ## Choose hunting grounds
 
 1. Click a monster zone and tick **Hunting ground for mounts** on the first tab of its window.
@@ -24,14 +26,13 @@ Subscribers in MMORPG Tycoon 2 ride the monsters of your world on long trips.
 
 From the first hunting ground on, only subscribers with an animal of their own ride. The checkbox is missing on zones whose monster cannot carry a rider. A subscriber keeps the first animal they tame, also after you remove the mark.
 
-## Requirements
-
-- MMORPG Tycoon 2, Steam build 26719430
-- [MT2 Mod Framework](https://github.com/DooDesch-Mods/MMORPGTycoon2-ModFramework) 0.7.2 or later
-
 ## Install
 
-Unpack the ZIP into the Framework profile folder, so that `mods/doodesch.mounts/mod.json` exists, and start the game.
+Requires Windows x64, MMORPG Tycoon 2 build 26719430 on Steam and [MT2 Mod Framework](https://www.nexusmods.com/mmorpgtycoon2/mods/25) 0.7.2 or later.
+
+1. Install MT2 Mod Framework.
+2. Install the Mounts ZIP with the [Vortex extension](https://www.nexusmods.com/site/mods/2465), or put the folder `doodesch.mounts` into `mods` in your Framework profile.
+3. Start the game and load a world.
 
 ## Settings
 
