@@ -11,7 +11,7 @@ Subscribers in MMORPG Tycoon 2 ride the monsters of your world on long trips.
 - Subscribers mount up when their trip is longer than 40 units, and travel 1.8 times as fast.
 - Each animal has its own seat. The rider moves with its gait, leans into curves and tilts with the slope.
 - You choose the hunting grounds. A subscriber who finishes a hunt quest there tames that animal, rides it back to the quest giver and keeps it.
-- Without a hunting ground, every subscriber from level 3 rides one of the four-legged monsters you placed. A world without one gets wolves.
+- Without a hunting ground, every subscriber from level 3 rides one of the monsters you placed, if it can carry a rider. A world without one gets wolves.
 - Riders dismount to fight, to enter a building, to take a flight path and when they arrive.
 - A party rides only when all of its members can.
 
