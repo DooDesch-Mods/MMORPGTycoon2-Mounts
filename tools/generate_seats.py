@@ -21,6 +21,7 @@ SKIP = {'shark', 'narwhal', 'axolotl', 'octopus'}
 # The rider, as src/pose.h poses them: hip joints above the seat, their distance from the middle, the part
 # of the leg that touches the animal and its thickness.
 HIP_HEIGHT, HIP_SIDE, LEG, LEG_RADIUS = 0.07, 0.13, (0.2, 0.4), 0.03
+MIN_LEGS = 40  # degrees; with less, the rider looks like standing
 SINK = 0.10  # how deep the seat lies in the back
 HEAD_ROOM = 0.42  # distance from the rider's chest to the head and horns of the animal
 CELL = 0.05
@@ -233,7 +234,7 @@ def seat(parts, run):
     middle = np.mean([gait(bones) for bones in steps])
     pitch = 0.6 * np.clip(middle - slope, -0.35, 0.35)
     legs = 84
-    while legs > 12:  # lower the legs until they touch
+    while legs > MIN_LEGS:  # lower the legs until they touch
         lower = np.radians(legs - 2)
         touches = False
         for side in (-1, 1):

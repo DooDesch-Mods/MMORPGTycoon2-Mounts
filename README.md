@@ -8,19 +8,26 @@ Subscribers in MMORPG Tycoon 2 ride the monsters of your world on long trips.
 
 ## What it does
 
-- Subscribers from level 3 mount up when their trip is longer than 40 units, and travel 1.8 times as fast.
-- The animals are the four-legged monsters you placed in your world. A world without one gets wolves.
-- Each rider sits on the back of their animal. The seat height is measured per animal.
-- A subscriber keeps the same animal from trip to trip.
+- Subscribers mount up when their trip is longer than 40 units, and travel 1.8 times as fast.
+- Each animal has its own seat. The rider moves with its gait, leans into curves and tilts with the slope.
+- You choose the hunting grounds. A subscriber who finishes a hunt quest there tames that animal, rides it back to the quest giver and keeps it.
+- Without a hunting ground, every subscriber from level 3 rides one of the four-legged monsters you placed. A world without one gets wolves.
 - Riders dismount to fight, to enter a building, to take a flight path and when they arrive.
 - A party rides only when all of its members can.
 
-23 animals can carry riders: armadillo, bear, boar, capybara, cat, chained dragon, cow, crocodile, goat, gorilla, isopod, lion, lizard, panda, rat, rhino, skeleton dog, spider, tortoise, triceratops, walrus, wolf and worm.
+24 animals can carry riders: armadillo, bear, boar, capybara, cat, chained dragon, cow, crocodile, frog, goat, gorilla, isopod, lion, lizard, panda, rat, rhino, skeleton dog, spider, tortoise, triceratops, walrus, wolf and worm.
+
+## Choose hunting grounds
+
+1. Click a monster zone and tick **Hunting ground for mounts** on the first tab of its window.
+2. Give a quest giver a quest to defeat monsters in that zone, if it does not have one yet.
+
+From the first hunting ground on, only subscribers with an animal of their own ride. The checkbox is missing on zones whose monster cannot carry a rider. A subscriber keeps the first animal they tame, also after you remove the mark.
 
 ## Requirements
 
 - MMORPG Tycoon 2, Steam build 26719430
-- [MT2 Mod Framework](https://github.com/DooDesch-Mods/MMORPGTycoon2-ModFramework) 0.7.1 or later
+- [MT2 Mod Framework](https://github.com/DooDesch-Mods/MMORPGTycoon2-ModFramework) 0.7.2 or later
 
 ## Install
 
@@ -34,7 +41,7 @@ Change them in the in-game Mods window. They apply at once.
 | --- | --- | --- |
 | Characters ride monsters | on | Turns riding on or off |
 | Speed while riding | 1.8 | Multiple of the walking speed, 1 to 4 |
-| Level of the first mount | 3 | Lower levels walk |
+| Level of the first mount | 3 | Lower levels walk. A tamed animal has no level limit |
 | Shortest trip to ride | 40 | Shorter trips are walked |
 
 ## Co-op
@@ -43,7 +50,7 @@ Riding works in singleplayer worlds. In a co-op session the mod turns itself off
 
 ## Saves
 
-The mod writes nothing into your save. You can remove it at any time.
+The mod keeps the hunting grounds and the tamed animals with your world when you save. The game does not need them, so you can remove the mod at any time.
 
 ## Build
 
