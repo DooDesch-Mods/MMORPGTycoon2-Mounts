@@ -5,7 +5,7 @@ mmoEffectPrototype
 		mmoEffectElement
 		{
 			material "effect-electricsmoke";
-			lifetime 0.35 0.6;
+			lifetime 0.5 0.9;
 			size 0.9 1.6;
 			sizeAnim
 			{
@@ -18,7 +18,7 @@ mmoEffectPrototype
 				1.0 0.0;
 			}
 			speed 0.6 1.8;
-			color 0.78 0.66 0.48 1.0;
+			color 0.93 0.87 0.76 1.0;
 			useCustomColor true;
 			customColorFactor 1.0;
 			angle 0 360;

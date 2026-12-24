@@ -6,7 +6,7 @@ mmoEffectPrototype
 		{
 			material "effect-electricsmoke";
 			lifetime 0.6 1.1;
-			size 0.5 1.0;
+			size 0.7 1.4;
 			sizeAnim
 			{
 				0.0 0.3;

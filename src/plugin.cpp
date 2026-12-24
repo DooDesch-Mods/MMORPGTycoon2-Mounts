@@ -342,7 +342,7 @@ void look_for_hunt(void* toon, Ride& ride) {
         if (!quest || !hunt_done(at<int32_t>(quest, game::quest_action), at<int32_t>(quest, game::quest_needed), at<int32_t>(rows[i], game::row_defeated))) continue;
         void* const zone = linked(quest, game::quest_target, game::quest_target_link);
 #ifdef MOUNTS_LAB
-        if (zone) lab_zone = zone;
+        if (zone && grounds.contains(at<uint64_t>(zone, game::uid))) lab_zone = zone;
 #endif
         const auto ground = zone ? grounds.find(at<uint64_t>(zone, game::uid)) : grounds.end();
         if (ground == grounds.end() || !tame(owners, ride.uid, ground->second)) continue;
