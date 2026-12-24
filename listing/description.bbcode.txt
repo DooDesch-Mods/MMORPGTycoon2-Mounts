@@ -3,6 +3,8 @@
 
 🛟 [b]Need help or found a bug?[/b] Get support at [url=https://support.doodesch.de/mounts]support.doodesch.de/mounts[/url].
 
+[url=https://mods.doodesch.de][img]https://mods.doodesch.de/img/badge.png[/img][/url]
+
 [img]https://raw.githubusercontent.com/DooDesch-Mods/MMORPGTycoon2-Mounts/main/assets/brand/banner.png[/img]
 
 Long roads, and everyone walks. With [b]Mounts[/b], subscribers climb onto bears, spiders, crocodiles or cows and gallop to their next quest.
@@ -36,11 +38,17 @@ Needs MMORPG Tycoon 2 game build 26719430 on Steam (Windows x64) and [url=https:
 [*]The checkbox is missing on zones whose monster cannot carry a rider.[/*]
 [*]Speed, level and shortest trip can be changed in the Mods window.[/*]
 [*]Hunting grounds and tamed animals are saved with each world.[/*]
-[*]Works in singleplayer worlds. It switches itself off in a co-op session.[/*]
+[*]Only for singleplayer worlds. In a co-op session the mod switches itself off and everyone walks.[/*]
 [*]To remove it, close the game and delete the folder. Your world still loads. Hunting grounds and tamed animals stay in the save and are back when you install the mod again.[/*]
 [/list]
 
+[size=5][b]Not checked in the game yet[/b][/size]
+[list]
+[*]The dust under galloping animals and the golden cloud after a hunt. Both were redrawn last.[/*]
+[*]Hunts and saved animals with Framework 0.8.0. They were tested with 0.7.2.[/*]
+[/list]
+
 [size=5][b]Links[/b][/size]
-[url=https://github.com/DooDesch-Mods/MMORPGTycoon2-Mounts]Source code[/url] - [url=https://mods.doodesch.de]Discord[/url]
+[url=https://github.com/DooDesch-Mods/MMORPGTycoon2-Mounts]Source and changelog[/url]
 
 [size=2][color=#888888]Thanks to everyone who endorses, reports bugs or shares ideas. Tips toward server costs: [url=https://ko-fi.com/doodesch]ko-fi.com/doodesch[/url][/color][/size]

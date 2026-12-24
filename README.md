@@ -6,6 +6,8 @@ Subscribers in MMORPG Tycoon 2 ride the monsters of your world on long trips.
 
 ![MT2 Mounts - Your subscribers ride the monsters of your world](assets/brand/banner.png)
 
+[Download on Nexus Mods](https://www.nexusmods.com/mmorpgtycoon2/mods/37) - [GitHub releases](https://github.com/DooDesch-Mods/MMORPGTycoon2-Mounts/releases)
+
 ## What it does
 
 - Subscribers mount up when their trip is longer than 40 units, and travel 1.8 times as fast.
@@ -44,6 +46,11 @@ Change them in the in-game Mods window. They apply at once.
 | Speed while riding | 1.8 | Multiple of the walking speed, 1 to 4 |
 | Level of the first mount | 3 | Lower levels walk. A tamed animal has no level limit |
 | Shortest trip to ride | 40 | Shorter trips are walked |
+
+## Not checked in the game yet
+
+- The dust under galloping animals and the golden cloud after a hunt. Both were redrawn last.
+- Hunts and saved animals with Framework 0.8.0. They were tested with 0.7.2.
 
 ## Co-op
 
