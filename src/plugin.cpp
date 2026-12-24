@@ -4,15 +4,12 @@
 #include "native_routes.h"
 #include "hunt.h"
 #include "pose.h"
-#include "zone_dialog.h"
 #include <windows.h>
 #include <bcrypt.h>
 #include <atomic>
 #include <cstring>
 #include <deque>
 #include <filesystem>
-#include <fstream>
-#include <memory>
 #include <mutex>
 #include <set>
 #include <stdexcept>
@@ -23,6 +20,8 @@ namespace mounts {
 namespace {
 using Json = nlohmann::json;
 constexpr const char* mod_id = "doodesch.mounts";
+constexpr const char* zone_window = "zone.general";
+constexpr const char* checkbox = "hunting_ground";
 constexpr const char* target_name = "character.update.3a4e50";
 
 // Layout of MT2.exe, Steam build 26719430.
@@ -31,8 +30,6 @@ constexpr uintptr_t toon_vtable = 0x174b230;
 constexpr uintptr_t string_assign = 0x11cb680, remove_mount = 0x3a2270, set_animation = 0x34d30;
 constexpr uintptr_t evaluate = 0x3b0c0;  // skeleton instance: local to world matrices
 constexpr uintptr_t effect_load = 0x17e620, effect_manager = 0x50e7f0, effect_spawn = 0x189b90, effect_done = 0x188960, effect_remove = 0x189cc0;
-constexpr uintptr_t find_window = 0x823080, find_pane = 0x825e50, set_checkbox = 0x6a8a80;
-constexpr uintptr_t zone_window_vtable = 0x171ceb0, checkbox_vtable = 0x16dfc60;
 struct Pin {
     uintptr_t rva;
     size_t length;
@@ -47,9 +44,6 @@ constexpr Pin pins[] = {
     {effect_spawn, 292, "9a4688ec0d6dfb6a8e391e3373964647d00bc141070002b8e75e6a303aeab2d0"},
     {effect_done, 555, "e9ce24579accf30fd6b0978022533e896952b129830293f125d2ff07dadf5290"},
     {effect_remove, 110, "a6284cc9525282e228b2048026983913e121d908ef6de43ac9c83d51847377c9"},
-    {find_window, 5, "c4912a247de8df24b27eab95ed89771676318e7e4efe5555cc96e6ebeb58b386"},
-    {find_pane, 147, "fb3b2a61a796f1f1b174e0b4fbe790cc5a9419b00a1033aaa054b6118cccd8cf"},
-    {set_checkbox, 153, "f493c8d7f0543cc0faa186aa6f1800d704b0fd40a6f0d7ba857f4bdcede0f41f"},
 };
 enum Field : size_t {
     uid = 0x18, rotation = 0x100, position = 0x110, shard = 0x170, destination = 0x230, waypoint_start = 0x244, waypoint_end = 0x250,
@@ -69,7 +63,6 @@ constexpr size_t quest_action = 0x78, quest_needed = 0x7c, quest_target = 0xf0, 
 constexpr size_t type_model = 0x498, model_skeleton = 0x40;
 constexpr size_t locals = 0x08, worlds = 0x18, root = 0x20, bone_count = 0xb0, dirty = 0xe5;
 constexpr size_t skeleton_bones = 0x68, bone_rest = 0x20, bone_index = 0x8c, bone_parent = 0x90;
-constexpr size_t window_zone = 0x510, window_zone_link = 0x518, checkbox_value = 0x346, pane_shown = 0x69, pane_visible = 0x2b4;
 constexpr size_t effect_position = 0x18, effect_stop = 0x60;
 // Rotation, position, scale and the flag that rebuilds the cached matrix.
 struct Transform {
@@ -101,9 +94,6 @@ using EffectManager = void* (*)(void*);
 using SpawnEffect = void* (*)(void*, EffectFile*, void*);
 using EffectDone = bool (*)(void*);
 using RemoveEffect = void (*)(void*, void*);
-using FindWindow = void* (*)(const game::String*);
-using FindPane = void* (*)(void*, const game::String*);
-using SetCheckbox = void (*)(void*, bool);
 
 const MT2FW_Host* host = nullptr;
 MT2FW_MT2_RoutesV1 routes{};
@@ -156,7 +146,7 @@ uint64_t next_sweep = 0;
 // Used on the framework's callback thread only.
 std::set<std::string> known_types;
 uint64_t next_check = 0, next_scan = 0, next_report = 0;
-bool world_open = false, saved_read = false, zones_wanted = false, dialog_ready = false;
+bool world_open = false, saved_read = false, zones_wanted = false, checkbox_added = false;
 struct Zone {
     uint64_t uid = 0;
     std::string name, monster;
@@ -531,27 +521,6 @@ void load_effects() {
     }
     effects_ready = true;
 }
-std::string read_game_file(const char* name) {
-    const std::unique_ptr<void, int (*)(void*)> file(game_files<void* (*)(const char*)>("PHYSFS_openRead")(name), game_files<int (*)(void*)>("PHYSFS_close"));
-    const auto size = file ? game_files<int64_t (*)(void*)>("PHYSFS_fileLength")(file.get()) : -1;
-    if (size <= 0 || size > 1024 * 1024) throw std::runtime_error(std::string("The game has no readable ") + name);
-    std::string text(size_t(size), '\0');
-    if (game_files<int64_t (*)(void*, void*, uint64_t)>("PHYSFS_readBytes")(file.get(), text.data(), text.size()) != size) throw std::runtime_error(std::string("Reading stopped in ") + name);
-    return text;
-}
-// Reads the zone dialog that the game would show, adds the checkbox and puts the result in front of it.
-void extend_zone_dialog() {
-    if (dialog_ready) return;
-    const auto dialog = with_checkbox(read_game_file(zone_dialog_file));
-    const auto folder = mod_folder().parent_path().parent_path() / "cache" / mod_id;
-    std::filesystem::create_directories(folder);
-    std::ofstream file(folder / zone_dialog_file, std::ios::binary | std::ios::trunc);
-    file.write(dialog.data(), std::streamsize(dialog.size()));
-    file.close();
-    const auto path = folder.generic_u8string();
-    if (!file || !game_files<MountFolder>("PHYSFS_mount")(reinterpret_cast<const char*>(path.c_str()), nullptr, 0)) throw std::runtime_error("The changed zone dialog could not be stored");
-    dialog_ready = true;
-}
 void route_step(const char* step, MT2FW_MT2_Result result, const MT2FW_MT2_RouteReceipt& receipt) {
     if (result == MT2FW_MT2_OK) return;
     throw std::runtime_error(std::string("Hook ") + target_name + " " + step + " failed: " + std::to_string(result) +
@@ -577,11 +546,6 @@ void install() {
         load_effects();
     } catch (const std::exception& error) {
         log("warn", std::string("Riding without dust: ") + error.what());
-    }
-    try {
-        extend_zone_dialog();
-    } catch (const std::exception& error) {
-        log("error", std::string("No hunting ground checkbox: ") + error.what());
     }
     MT2FW_MT2_RouteReceipt receipt{};
     receipt.size = sizeof receipt;
@@ -703,50 +667,39 @@ void mark(uint64_t uid, bool on) {
     save("hunting_grounds", marked);
     zones_wanted = true;
 }
-// Keeps the checkbox in the zone dialog and the marked zones the same. The game makes a new dialog for each selection.
+// Keeps the checkbox in the zone window of the game and the marked zones the same.
 void MT2FW_CALL on_render(void*, const char*, size_t) {
-    static void* known_box = nullptr;
-    static uint64_t known_zone = 0;
+    static uint64_t shown = 0;  // the zone in the window
     static std::string reported;
-    if (!dialog_ready) return;
+    if (!checkbox_added) return;
     try {
 #ifdef MOUNTS_LAB
-        static bool shown_once = false;
-        if (void* const zone = lab_zone; zone && !shown_once && lab_signal(L"MOUNTS_LAB_WINDOW")) {
-            shown_once = true;
+        static bool opened = false;
+        if (void* const zone = lab_zone; zone && !opened && lab_signal(L"MOUNTS_LAB_WINDOW")) {
+            opened = true;
             void* const selection = *reinterpret_cast<void**>(image + 0x13eb630);
             reinterpret_cast<void (*)(void*, void*)>(image + 0x2d9350)(selection, zone);
             reinterpret_cast<void (*)(void*)>(image + 0x2d6010)(selection);
         }
 #endif
-        const game::String window_name("info_zone"), box_name(zone_checkbox);
-        void* const window = reinterpret_cast<FindWindow>(image + game::find_window)(&window_name);
-        void* const box = window && at<uintptr_t>(window, 0) == image + game::zone_window_vtable
-                              ? reinterpret_cast<FindPane>(image + game::find_pane)(window, &box_name) : nullptr;
-        void* const zone = box ? linked(window, game::window_zone, game::window_zone_link) : nullptr;
-        if (!zone || at<uintptr_t>(box, 0) != image + game::checkbox_vtable) {
-            known_box = nullptr;
-            return;
+        const auto draw = [] {
+            const bool usable = world_open && hooked && saved_read && std::any_of(zones.begin(), zones.end(), [](const Zone& z) { return z.uid == shown && z.seat; });
+            return request("ui.rows", {{"place", zone_window}, {"rows", {{checkbox, {{"visible", usable}, {"checked", usable && marked.contains(shown)}}}}}});
+        };
+        const auto window = draw();
+        if (!window.at("visible").get<bool>()) {
+            shown = 0;
+        } else if (const auto uid = std::stoull(window.at("uid").get<std::string>()); uid != shown) {
+            shown = uid;
+            draw();
+        } else if (const auto& clicked = window.at("clicked"); std::find(clicked.begin(), clicked.end(), checkbox) != clicked.end()) {
+            const bool on = window.at("checked").at(checkbox).get<bool>();
+            mark(uid, on);
+            log("info", "Zone " + std::to_string(uid) + (on ? " is a hunting ground now" : " is no hunting ground any more"));
         }
-        const auto uid = at<uint64_t>(zone, game::uid);
-        const auto found = std::find_if(zones.begin(), zones.end(), [&](const Zone& z) { return z.uid == uid; });
-        const bool usable = world_open && hooked && saved_read && found != zones.end() && found->seat;
-        at<uint8_t>(box, game::pane_visible) = at<uint8_t>(box, game::pane_shown) = usable;
-        if (!usable) {
-            known_box = nullptr;
-            return;
-        }
-        const bool on = marked.contains(uid), ticked = at<uint8_t>(box, game::checkbox_value) != 0;
-        if (box != known_box || uid != known_zone) reinterpret_cast<SetCheckbox>(image + game::set_checkbox)(box, on);
-        else if (ticked != on) {
-            mark(uid, ticked);
-            log("info", found->name + (ticked ? " is a hunting ground now" : " is no hunting ground any more"));
-        }
-        known_box = box;
-        known_zone = uid;
         reported.clear();
     } catch (const std::exception& error) {
-        if (reported != error.what()) log("error", "Zone dialog: " + (reported = error.what()));
+        if (reported != error.what()) log("error", "Zone window: " + (reported = error.what()));
     }
 }
 void report() {
@@ -846,6 +799,8 @@ extern "C" MT2FW_EXPORT int MT2FW_CALL MT2FW_PluginLoad(const MT2FW_Host* api) {
         define("speed", {{"type", "number"}, {"default", 1.8}, {"min", 1.0}, {"max", 4.0}, {"label", "Speed while riding"}});
         define("level", {{"type", "integer"}, {"default", 3}, {"min", 1}, {"max", 100}, {"label", "Level of the first mount"}});
         define("distance", {{"type", "number"}, {"default", 40.0}, {"min", 0.0}, {"max", 1000.0}, {"label", "Shortest trip to ride"}});
+        checkbox_added = request("ui.add_rows", {{"place", zone_window}, {"rows", Json::array({{{"id", checkbox}, {"type", "checkbox"}, {"text", "Hunting ground for mounts"}}})}}).get<bool>();
+        if (!checkbox_added) log("warn", "No room for the hunting ground checkbox in the zone window");
         tokens[0] = host->subscribe(host->context, "update", on_update, nullptr);
         tokens[1] = host->subscribe(host->context, "world_ready", on_world_ready, nullptr);
         tokens[2] = host->subscribe(host->context, "world_leave", on_world_leave, nullptr);

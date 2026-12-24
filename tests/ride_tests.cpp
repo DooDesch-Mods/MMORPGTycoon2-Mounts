@@ -1,6 +1,5 @@
 #include "../src/hunt.h"
 #include "../src/pose.h"
-#include "../src/zone_dialog.h"
 #include <cstdio>
 #include <set>
 
@@ -87,17 +86,6 @@ int main() {
     check(!tame(owners, 8, nullptr) && tame(owners, 9, find_seat("wolf")), "only an animal with a seat can be tamed");
     check(owners_from_json(owners_to_json(owners)) == owners, "tamed animals survive saving");
     check(owners_from_json({{"unicorn", {1, 2}}, {"bear", {3}}}).size() == 1, "an unknown animal is left out");
-
-    const std::string dialog = "mmoView { id \"{zoneinfo_tab_general}\"; content { mmoButtonPane { command \"MessageTo Window Focus\"; } } }";
-    const auto extended = with_checkbox(dialog);
-    check(extended.find(zone_checkbox) < extended.find("mmoButtonPane") && extended.find("mmoCheckbox") > extended.find("content {"), "the checkbox stands before the focus button");
-    bool refused = false;
-    try {
-        with_checkbox("mmoView { }");
-    } catch (const std::runtime_error&) {
-        refused = true;
-    }
-    check(refused, "an unknown zone dialog stays as it is");
 
     Bones bones;
     bones.rest.assign(7, place({}, {}));

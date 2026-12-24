@@ -3,9 +3,9 @@
   "name": "Mounts",
   "description": "Characters ride the monsters of your world on long trips and travel faster.",
   "version": "0.1.0",
-  "api_version": "1.0.0",
+  "api_version": "1.5.0",
   "type": "native",
   "entry": "MT2Mounts.dll",
-  "capabilities": ["world.read", "camera"],
+  "capabilities": ["world.read", "camera", "ui"],
   "multiplayer": "singleplayer"
 }

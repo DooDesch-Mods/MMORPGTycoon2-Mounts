@@ -28,7 +28,7 @@ From the first hunting ground on, only subscribers with an animal of their own r
 
 ## Install
 
-Requires Windows x64, MMORPG Tycoon 2 build 26719430 on Steam and [MT2 Mod Framework](https://www.nexusmods.com/mmorpgtycoon2/mods/25) 0.7.2 or later, 0.7.4 recommended.
+Requires Windows x64, MMORPG Tycoon 2 build 26719430 on Steam and [MT2 Mod Framework](https://www.nexusmods.com/mmorpgtycoon2/mods/25) 0.8.0 or later.
 
 1. Install MT2 Mod Framework.
 2. Install the Mounts ZIP with the [Vortex extension](https://www.nexusmods.com/site/mods/2465), or put the folder `doodesch.mounts` into `mods` in your Framework profile.
@@ -51,7 +51,7 @@ Riding works in singleplayer worlds. In a co-op session the mod turns itself off
 
 ## Saves
 
-The mod keeps the hunting grounds and the tamed animals with your world when you save. The game does not need them, so you can remove the mod at any time. With Framework 0.7.4 or later they stay in the save while the mod is off or removed, and are back when it runs again.
+The mod keeps the hunting grounds and the tamed animals with your world when you save. The game does not need them, so you can remove the mod at any time. They stay in the save while the mod is off or removed, and are back when it runs again.
 
 ## Build
 
