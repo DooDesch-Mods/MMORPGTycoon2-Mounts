@@ -4,7 +4,7 @@
 
 ### Changed
 
-- Riders on the same road keep lanes of their own and make way for each other. This is not checked in the game yet.
+- Riders on the same road keep lanes of their own and make way for each other.
 - License links corrected, new pictures.
 
 ## 0.1.0
