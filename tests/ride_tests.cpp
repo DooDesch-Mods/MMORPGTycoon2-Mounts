@@ -1,3 +1,4 @@
+#include "../src/hunt.h"
 #include "../src/pose.h"
 #include <cstdio>
 #include <set>
@@ -78,6 +79,13 @@ int main() {
     check(std::fabs(drop_height(jump) - jump.saddle) < 1e-5f, "a drop starts at the saddle");
     jump.drop = 0;
     check(drop_height(jump) == 0, "a drop ends on the ground");
+
+    check(hunt_done(1, 5, 5) && !hunt_done(1, 5, 4) && !hunt_done(1, 0, 0) && !hunt_done(3, 1, 9), "a hunt ends with the last monster");
+    Owners owners;
+    check(tame(owners, 7, find_seat("bear")) && !tame(owners, 7, find_seat("wolf")) && owners.at(7) == find_seat("bear"), "a character keeps the first animal");
+    check(!tame(owners, 8, nullptr) && tame(owners, 9, find_seat("wolf")), "only an animal with a seat can be tamed");
+    check(owners_from_json(owners_to_json(owners)) == owners, "tamed animals survive saving");
+    check(owners_from_json({{"unicorn", {1, 2}}, {"bear", {3}}}).size() == 1, "an unknown animal is left out");
 
     Bones bones;
     bones.rest.assign(7, place({}, {}));

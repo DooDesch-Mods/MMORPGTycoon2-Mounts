@@ -6,6 +6,6 @@
   "api_version": "1.0.0",
   "type": "native",
   "entry": "MT2Mounts.dll",
-  "capabilities": ["world.read"],
+  "capabilities": ["world.read", "ui"],
   "multiplayer": "singleplayer"
 }

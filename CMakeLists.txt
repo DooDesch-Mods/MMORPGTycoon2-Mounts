@@ -24,5 +24,6 @@ add_custom_command(TARGET MT2Mounts POST_BUILD
 
 enable_testing()
 add_executable(ride_tests tests/ride_tests.cpp)
+target_include_directories(ride_tests PRIVATE "${MT2FW_SOURCE}/third_party/vendor")
 target_compile_options(ride_tests PRIVATE /W4 /WX /utf-8)
 add_test(NAME ride COMMAND ride_tests)
