@@ -21,7 +21,7 @@ Long roads, and everyone walks. With [b]Mounts[/b], subscribers climb onto bears
 [img]https://raw.githubusercontent.com/DooDesch-Mods/MMORPGTycoon2-Mounts/main/assets/screenshots/riders.png[/img]
 
 [size=5][b]Install[/b][/size]
-Needs MMORPG Tycoon 2 game build 26719430 on Steam (Windows x64) and [url=https://www.nexusmods.com/mmorpgtycoon2/mods/25]MT2 Mod Framework[/url] 0.7.2 or later.
+Needs MMORPG Tycoon 2 game build 26719430 on Steam (Windows x64) and [url=https://www.nexusmods.com/mmorpgtycoon2/mods/25]MT2 Mod Framework[/url] 0.7.2 or later, 0.7.4 recommended.
 
 [list=1]
 [*]Install MT2 Mod Framework.[/*]
@@ -41,7 +41,7 @@ Needs MMORPG Tycoon 2 game build 26719430 on Steam (Windows x64) and [url=https:
 [*]Speed, level and shortest trip can be changed in the Mods window.[/*]
 [*]Hunting grounds and tamed animals are saved with each world.[/*]
 [*]Works in singleplayer worlds. It switches itself off in a co-op session.[/*]
-[*]To remove it, close the game and delete the folder. Your world still loads.[/*]
+[*]To remove it, close the game and delete the folder. Your world still loads. With Framework 0.7.4 or later, hunting grounds and tamed animals stay in the save and are back when you install the mod again.[/*]
 [/list]
 
 [size=5][b]Links[/b][/size]
