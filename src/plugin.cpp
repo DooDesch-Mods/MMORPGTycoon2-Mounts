@@ -10,6 +10,7 @@
 #include <cstring>
 #include <deque>
 #include <filesystem>
+#include <fstream>
 #include <mutex>
 #include <set>
 #include <stdexcept>
@@ -30,6 +31,7 @@ constexpr uintptr_t toon_vtable = 0x174b230;
 constexpr uintptr_t string_assign = 0x11cb680, remove_mount = 0x3a2270, set_animation = 0x34d30;
 constexpr uintptr_t evaluate = 0x3b0c0;  // skeleton instance: local to world matrices
 constexpr uintptr_t effect_load = 0x17e620, effect_manager = 0x50e7f0, effect_spawn = 0x189b90, effect_done = 0x188960, effect_remove = 0x189cc0;
+constexpr uintptr_t current_map = 0xb40190, terrain_height = 0x32ed10;
 struct Pin {
     uintptr_t rva;
     size_t length;
@@ -43,6 +45,8 @@ constexpr Pin pins[] = {
     {effect_manager, 119, "c49a300b456027b802e74a84b62b0ff87ec474488288e5269e09271f07a8c0f2"},
     {effect_spawn, 292, "9a4688ec0d6dfb6a8e391e3373964647d00bc141070002b8e75e6a303aeab2d0"},
     {effect_done, 555, "e9ce24579accf30fd6b0978022533e896952b129830293f125d2ff07dadf5290"},
+    {current_map, 277, "c64215a56c45f31af832823d94e82be13f9c77b286c6d7953f0283130ddc52cf"},
+    {terrain_height, 47, "e979c30f9aba82484366bf01ea8c706c765a9c0838e4f5c6356635f2cd4228b8"},
     {effect_remove, 110, "a6284cc9525282e228b2048026983913e121d908ef6de43ac9c83d51847377c9"},
 };
 enum Field : size_t {
@@ -123,6 +127,7 @@ std::unordered_map<uint64_t, const Seat*> grounds;  // hunting grounds: zone and
 Owners owners;
 bool owners_changed = false;
 #ifdef MOUNTS_LAB
+bool stage_on = false;  // a staged picture is being taken
 std::atomic<void*> lab_zone{nullptr};  // some zone, to open its dialog in a test
 #endif
 size_t marked_count = 0;  // without a hunting ground every experienced character rides
@@ -274,6 +279,10 @@ const Bones& bones_of(void* skeleton) {
     if (!bones.complete()) later("info", "A character without arms and legs keeps the pose of the game");
     return bones;
 }
+float terrain_height(V3 p) {
+    void* const map = reinterpret_cast<void* (*)()>(image + game::current_map)();
+    return map ? reinterpret_cast<float (*)(void*, const V3*)>(image + game::terrain_height)(map, &p) : p.y;
+}
 V3 position_of(void* toon) { return at<V3>(toon, game::position); }
 float yaw_of(void* toon) {
     const V3 ahead = from_quaternion(&at<float>(toon, game::rotation)).z;
@@ -293,7 +302,20 @@ void pose_ride(void* toon, Ride& ride, float dt) {
         spawn(ride.tamed ? tame_file : puff_file, shard, position_of(toon) + V3{0, 0.5f, 0});
         ride.tamed = false;
     }
-    travel(motion, position_of(toon), yaw_of(toon), dt);
+    const V3 line = position_of(toon);
+    const float yaw = yaw_of(toon);
+#ifdef MOUNTS_LAB
+    const bool posed = stage_on;
+#else
+    const bool posed = false;
+#endif
+    if (!motion.started) motion.aside = {};
+    const V3 wanted = posed ? V3{} : beside(yaw, lane(ride.uid, flat_distance(&at<float>(toon, game::position), &at<float>(toon, game::destination))));
+    motion.aside.x = follow(motion.aside.x, wanted.x, dt, 0.5f);
+    motion.aside.z = follow(motion.aside.z, wanted.z, dt, 0.5f);
+    // A bridge is higher than the terrain, so only the difference between the lane and the line counts.
+    motion.aside.y = std::clamp(terrain_height(line + V3{motion.aside.x, 0, motion.aside.z}) - terrain_height(line), -0.5f, 0.5f);
+    travel(motion, line + motion.aside, yaw, dt);
     place_skeleton(animal, place(ground(motion), motion.last, pop(motion)));
 
     const auto& frame = bones_of(animal);
@@ -315,7 +337,7 @@ void pose_drop(void* toon, Motion& motion, float dt) {
                       ? std::max(0.f, motion.drop - std::clamp(dt, 0.f, 0.1f))
                       : 0;
     if (!rider) return;
-    place_skeleton(rider, place(from_quaternion(&at<float>(toon, game::rotation)), position_of(toon) + V3{0, motion.drop > 0 ? drop_height(motion) : 0, 0}));
+    place_skeleton(rider, place(from_quaternion(&at<float>(toon, game::rotation)), position_of(toon) + motion.aside * (motion.drop / drop_time) + V3{0, motion.drop > 0 ? drop_height(motion) : 0, 0}));
 }
 
 // The game clears the first word of a link when the object behind it is gone.
@@ -398,6 +420,10 @@ void update_in_saddle(void* toon, float dt, const Seat& seat) {
                           std::to_string(at<int32_t>(toon, game::level)));
 }
 
+#ifdef MOUNTS_LAB
+#include "lab_stage.h"
+#endif
+
 void ride_update(void* toon, float dt) {
     const auto now = GetTickCount64();
     const bool allowed = riding_allowed.load() && now - last_update.load() < 5000;
@@ -427,6 +453,18 @@ void ride_update(void* toon, float dt) {
         ride.mounted = (ride.mounted && ready) || mount_now;
         mounted_total += mount_now;
     }
+#ifdef MOUNTS_LAB
+    if (stage_on) {
+        if (stage_update(toon, *current, sample(toon), dt)) return;
+        if (stage_mark(toon)) return original(toon, dt);
+    }
+    struct Hider {
+        void* toon;
+        ~Hider() {
+            if (stage_on && !stage_mark(toon)) stage_hide(toon);
+        }
+    } const hider{toon};
+#endif
     auto& motion = current->motion;
     if (!current->mounted) {
         if (dismount) {
@@ -650,9 +688,11 @@ void scan_zones() {
     if (std::erase_if(marked, [](uint64_t uid) { return std::none_of(zones.begin(), zones.end(), [&](const Zone& z) { return z.uid == uid; }); }))
         save("hunting_grounds", marked);
 #ifdef MOUNTS_LAB
-    if (lab_signal(L"MOUNTS_LAB_GROUNDS"))
+    if (lab_signal(L"MOUNTS_LAB_GROUNDS")) {
         for (const auto& zone : zones)
             if (zone.seat) marked.insert(zone.uid);
+        save("hunting_grounds", marked);
+    }
 #endif
     std::unordered_map<uint64_t, const Seat*> next;
     for (const auto& zone : zones)
@@ -671,6 +711,13 @@ void mark(uint64_t uid, bool on) {
 void MT2FW_CALL on_render(void*, const char*, size_t) {
     static uint64_t shown = 0;  // the zone in the window
     static std::string reported;
+#ifdef MOUNTS_LAB
+    try {
+        stage_frame();
+    } catch (const std::exception& error) {
+        failure(std::string("Stage: ") + error.what());
+    }
+#endif
     if (!checkbox_added) return;
     try {
 #ifdef MOUNTS_LAB
@@ -760,6 +807,9 @@ void MT2FW_CALL on_update(void*, const char*, size_t) {
     }
 }
 void MT2FW_CALL on_world_leave(void*, const char*, size_t) {
+#ifdef MOUNTS_LAB
+    stage_end();
+#endif
     world_open = saved_read = false;
     uninstall();
     known_types.clear();

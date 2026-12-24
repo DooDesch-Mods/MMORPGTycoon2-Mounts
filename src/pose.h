@@ -59,6 +59,7 @@ struct Motion {
     float age = 0;                 // time since mounting
     float drop = 0;                // time left of the jump to the ground
     float stride = 0;              // time since the last hoof dust
+    V3 aside{};                    // way from the walking line to the lane of the rider
 };
 inline void travel(Motion& m, V3 position, float yaw, float dt) {
     if (!m.started) {
@@ -79,6 +80,13 @@ inline void travel(Motion& m, V3 position, float yaw, float dt) {
     m.age += dt;
     m.stride += dt;
 }
+// Characters on the same way walk on the same line. Each rider keeps a lane of their own beside it, and returns to the
+// line before the trip ends.
+inline float lane(uint64_t uid, float distance) {
+    const float unit = float((uid * 0x9e3779b97f4a7c15ull) >> 40) / float(1 << 24);
+    return (unit * 2 - 1) * std::clamp((distance - 2) / 8, 0.f, 1.f);
+}
+inline V3 beside(float yaw, float way) { return {std::cos(yaw) * way, 0, -std::sin(yaw) * way}; }
 inline M3 ground(const Motion& m) { return turn_y(m.yaw) * turn_x(-m.slope) * turn_z(m.lean); }
 // The animal pops up a little too large and settles.
 inline float pop(const Motion& m) {

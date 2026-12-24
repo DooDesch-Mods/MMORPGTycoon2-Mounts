@@ -80,6 +80,11 @@ int main() {
     jump.drop = 0;
     check(drop_height(jump) == 0, "a drop ends on the ground");
 
+    float widest = 0;
+    for (uint64_t uid = 1; uid < 200; ++uid) widest = std::max(widest, std::fabs(lane(uid, 50)));
+    check(widest > 0.9f && widest <= 1 && lane(3, 50) != lane(4, 50) && lane(3, 50) == lane(3, 90), "riders keep different lanes");
+    check(lane(3, 1) == 0 && near_to(beside(1.5707964f, 2), {0, 0, -2}), "a lane lies beside the way and ends before the trip");
+
     check(hunt_done(1, 5, 5) && !hunt_done(1, 5, 4) && !hunt_done(1, 0, 0) && !hunt_done(3, 1, 9), "a hunt ends with the last monster");
     Owners owners;
     check(tame(owners, 7, find_seat("bear")) && !tame(owners, 7, find_seat("wolf")) && owners.at(7) == find_seat("bear"), "a character keeps the first animal");
