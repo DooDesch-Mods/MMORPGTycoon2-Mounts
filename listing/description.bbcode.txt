@@ -1,5 +1,5 @@
-[size=6][b]Mounts[/b][/size]
-[size=4]Your subscribers ride the monsters of your world.[/size]
+[size=6][b]MT2 Mounts[/b][/size]
+Long roads, and everyone walks. With this mod, subscribers climb onto bears, spiders, crocodiles or cows and gallop to their next quest.
 
 🛟 [b]Need help or found a bug?[/b] Get support at [url=https://support.doodesch.de/mounts]support.doodesch.de/mounts[/url].
 
@@ -7,9 +7,7 @@
 
 [img]https://raw.githubusercontent.com/DooDesch-Mods/MMORPGTycoon2-Mounts/main/assets/brand/banner.png[/img]
 
-Long roads, and everyone walks. With [b]Mounts[/b], subscribers climb onto bears, spiders, crocodiles or cows and gallop to their next quest.
-
-[size=5][b]What you get[/b][/size]
+[size=5][b]What it does[/b][/size]
 [list]
 [*][b]24 animals to ride.[/b] Each has its own seat, and the rider moves with its gait, in curves and on slopes.[/*]
 [*][b]Hunting grounds.[/b] Mark a monster zone. A subscriber who finishes a hunt quest there tames that animal, rides it home and keeps it.[/*]
@@ -18,20 +16,27 @@ Long roads, and everyone walks. With [b]Mounts[/b], subscribers climb onto bears
 [/list]
 [img]https://raw.githubusercontent.com/DooDesch-Mods/MMORPGTycoon2-Mounts/main/assets/screenshots/riders.png[/img]
 
-[size=5][b]Install[/b][/size]
-Needs MMORPG Tycoon 2 game build 26719430 on Steam (Windows x64) and [url=https://www.nexusmods.com/mmorpgtycoon2/mods/25]MT2 Mod Framework[/url] 0.8.0 or later.
-
-[list=1]
-[*]Install MT2 Mod Framework.[/*]
-[*]Install the Mounts ZIP with the [url=https://www.nexusmods.com/site/mods/2465]Vortex extension[/url]. By hand: put the folder [font=Courier New]doodesch.mounts[/font] into [font=Courier New]mods[/font] in your Framework profile.[/*]
-[*]Start the game and load a world.[/*]
+[size=5][b]Requirements[/b][/size]
+[list]
+[*]MMORPG Tycoon 2 game build 26719430 on Steam (Windows x64)
+[*][url=https://www.nexusmods.com/mmorpgtycoon2/mods/25]MT2 Mod Framework[/url] 0.8.0 or newer
 [/list]
 
-[size=5][b]Choose a hunting ground[/b][/size]
+[size=5][b]Installation[/b][/size]
+[list=1]
+[*]Close the game. Install the [url=https://www.nexusmods.com/site/mods/2465]MMORPG Tycoon 2 Vortex Extension[/url] and the Framework Runtime.
+[*]Install Mounts through Vortex, enable it and deploy.
+[*]Start the game through Steam and load a world.
+[/list]
+By hand: extract the folder [font=Courier New]doodesch.mounts[/font] into [font=Courier New]mods[/font] in your Framework profile.
+
+[size=5][b]How to use[/b][/size]
+Riders appear on their own. To let subscribers tame their own animals, choose a hunting ground:
 [list=1]
 [*]Click a monster zone and tick [b]Hunting ground for mounts[/b] on the first tab of its window.[/*]
 [*]Give a quest giver a quest to defeat monsters in that zone, if it does not have one yet.[/*]
 [/list]
+
 [size=5][b]Good to know[/b][/size]
 [list]
 [*]Without a hunting ground, every subscriber from level 3 rides. From the first one on, only subscribers with an animal of their own ride.[/*]
@@ -39,15 +44,13 @@ Needs MMORPG Tycoon 2 game build 26719430 on Steam (Windows x64) and [url=https:
 [*]Speed, level and shortest trip can be changed in the Mods window.[/*]
 [*]Hunting grounds and tamed animals are saved with each world.[/*]
 [*]Only for singleplayer worlds. In a co-op session the mod switches itself off and everyone walks.[/*]
-[*]To remove it, close the game and delete the folder. Your world still loads. Hunting grounds and tamed animals stay in the save and are back when you install the mod again.[/*]
+[*][b]Not checked in the game yet:[/b] how riders make way for each other on busy roads. This is new in 0.1.1.[/*]
 [/list]
 
-[size=5][b]Not checked in the game yet[/b][/size]
-[list]
-[*]How riders make way for each other on busy roads. This is new in 0.1.1.[/*]
-[/list]
+[size=5][b]Uninstall[/b][/size]
+Close the game, remove the mod in Vortex and deploy. Your world still loads. Hunting grounds and tamed animals stay in the save and are back when you install the mod again.
 
-[size=5][b]Links[/b][/size]
-[url=https://github.com/DooDesch-Mods/MMORPGTycoon2-Mounts]Source and changelog[/url]
+[size=5][b]Credits[/b][/size]
+By DooDesch. MMORPG Tycoon 2 is by VectorStorm. This is an independent community project. [url=https://github.com/DooDesch-Mods/MMORPGTycoon2-Mounts]Source and changelog[/url]
 
 [size=2][color=#888888]Thanks to everyone who endorses, reports bugs or shares ideas. Tips toward server costs: [url=https://ko-fi.com/doodesch]ko-fi.com/doodesch[/url][/color][/size]
