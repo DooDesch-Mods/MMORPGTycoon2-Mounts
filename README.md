@@ -47,10 +47,6 @@ Change them in the in-game Mods window. They apply at once.
 | Level of the first mount | 3 | Lower levels walk. A tamed animal has no level limit |
 | Shortest trip to ride | 40 | Shorter trips are walked |
 
-## Not checked in the game yet
-
-- How riders make way for each other on busy roads. This is new in 0.1.1.
-
 ## Co-op
 
 Riding works in singleplayer worlds. In a co-op session the mod turns itself off and everyone walks.

@@ -44,7 +44,7 @@ Riders appear on their own. To let subscribers tame their own animals, choose a 
 [*]Speed, level and shortest trip can be changed in the Mods window.[/*]
 [*]Hunting grounds and tamed animals are saved with each world.[/*]
 [*]Only for singleplayer worlds. In a co-op session the mod switches itself off and everyone walks.[/*]
-[*][b]Not checked in the game yet:[/b] how riders make way for each other on busy roads. This is new in 0.1.1.[/*]
+[*]New in 0.1.1: riders make way for each other on busy roads. Tell me if they get stuck.[/*]
 [/list]
 
 [size=5][b]Uninstall[/b][/size]
