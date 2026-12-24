@@ -13,9 +13,14 @@ target_include_directories(MT2Mounts PRIVATE "${MT2FW_SOURCE}/include" "${MT2FW_
 target_compile_definitions(MT2Mounts PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX MOUNTS_VERSION="${MOD_VERSION}")
 target_compile_options(MT2Mounts PRIVATE /W4 /WX /utf-8)
 target_link_libraries(MT2Mounts PRIVATE bcrypt)
+option(MOUNTS_LAB "Let characters ride every animal, to look at all seats in one world" OFF)
+if(MOUNTS_LAB)
+    target_compile_definitions(MT2Mounts PRIVATE MOUNTS_LAB)
+endif()
 set_target_properties(MT2Mounts PROPERTIES RUNTIME_OUTPUT_DIRECTORY "$<1:${CMAKE_BINARY_DIR}/package/doodesch.mounts>")
 add_custom_command(TARGET MT2Mounts POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/mod.json" "$<TARGET_FILE_DIR:MT2Mounts>/mod.json")
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/mod.json" "$<TARGET_FILE_DIR:MT2Mounts>/mod.json"
+    COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/data" "$<TARGET_FILE_DIR:MT2Mounts>/data")
 
 enable_testing()
 add_executable(ride_tests tests/ride_tests.cpp)

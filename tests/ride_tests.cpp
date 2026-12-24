@@ -1,4 +1,4 @@
-#include "../src/ride.h"
+#include "../src/pose.h"
 #include <cstdio>
 #include <set>
 
@@ -39,6 +39,54 @@ int main() {
     const auto back = retime(fast, 40, 4);
     check(std::fabs(back.duration - 10) < 1e-5f && std::fabs(back.timer - 4) < 1e-5f, "dismounting restores the pace");
     check(retime({0, 0}, 40, 8).duration == 0 && retime({10, 4}, 0, 8).timer == 4 && retime({10, 4}, 40, 0).duration == 10, "no waypoint");
+
+    const auto near_to = [](V3 a, V3 b) { return dot(a - b, a - b) < 1e-6f; };
+    const float half = std::sqrt(0.5f), about_x[4]{half, 0, 0, half};
+    check(near_to(from_quaternion(about_x) * V3{0, 1, 0}, turn_x(1.5707964f) * V3{0, 1, 0}), "quaternion and angle turn the same way");
+    check(near_to(transposed(turn_y(0.7f)) * (turn_y(0.7f) * V3{1, 2, 3}), {1, 2, 3}), "transposed undoes a turn");
+
+    const Seat& seat = *find_seat("bear");
+    // A torso bone that lies level, one unit above the ground.
+    const auto torso = [&](const Motion& m, float height) { return place(ground(m) * M3{{1, 0, 0}, {0, 0, 1}, {0, -1, 0}}, m.last + V3{0, height, 0}); };
+    Motion uphill;
+    V3 at{};
+    Pose pose;
+    for (int i = 0; i < 120; ++i) {
+        at = at + V3{0, 0.03f, 0.1f};
+        travel(uphill, at, 0, 0.016f);
+        pose = ride_pose(uphill, seat, torso(uphill, 1), 0.016f);
+    }
+    check(std::fabs(uphill.slope - std::atan2(0.03f, 0.1f)) < 0.01f && (ground(uphill) * V3{0, 0, 1}).y > 0.2f, "the animal looks up the hill");
+    check((pose.turn * V3{0, 0, 1}).y > 0 && (pose.turn * V3{0, 1, 0}).y > 0.9f, "the rider tilts less than the animal");
+    check(std::fabs(pose.at.y - at.y - uphill.saddle - uphill.bob) < 1e-4f && std::fabs(uphill.bob) < 0.01f, "a calm rider sits on the saddle");
+    Motion curve;
+    travel(curve, {}, 0, 0.016f);
+    for (int i = 1; i < 60; ++i) travel(curve, {}, 0.03f * float(i), 0.016f);
+    check((ground(curve) * V3{0, 1, 0}).x * (turn_y(curve.yaw) * V3{1, 0, 0}).x > 0 && curve.lean < -0.05f, "rider and animal lean into a left curve");
+    const auto paused = curve;
+    travel(curve, {5, 5, 5}, 2, 0);
+    check(curve.yaw == paused.yaw && curve.slope == paused.slope, "a paused game moves nothing");
+    Motion jump;
+    travel(jump, {}, 0, 0.016f);
+    float highest = 0;
+    for (int i = 0; i < 60; ++i) {
+        travel(jump, {}, 0, 0.016f);
+        highest = std::max(highest, ride_pose(jump, seat, torso(jump, 1), 0.016f).at.y);
+    }
+    check(highest > jump.saddle + 0.1f && pop(jump) == 1, "the rider jumps higher than the saddle and lands on it");
+    jump.drop = drop_time;
+    check(std::fabs(drop_height(jump) - jump.saddle) < 1e-5f, "a drop starts at the saddle");
+    jump.drop = 0;
+    check(drop_height(jump) == 0, "a drop ends on the ground");
+
+    Bones bones;
+    bones.rest.assign(7, place({}, {}));
+    bones.world.assign(7, {});
+    bones.torso_parent = 0, bones.torso = 1, bones.head = 2, bones.arm[0] = 3, bones.arm[1] = 4, bones.leg[0] = 5, bones.leg[1] = 6;
+    std::vector<M4> locals(7);
+    write_pose(bones, {{}, {}, 0.2f, 0.9f, 0, 1.2f}, locals.data());
+    const V3 left = turn_x(0.2f) * direction(locals[5], {0, -1, 0}), right = turn_x(0.2f) * direction(locals[6], {0, -1, 0});
+    check(left.x < -0.7f && right.x > 0.7f && left.z > 0 && std::fabs(left.y - right.y) < 1e-5f, "the legs spread to both sides and ahead");
     if (!failures) std::printf("ride tests passed\n");
     return failures ? 1 : 0;
 }

@@ -8,9 +8,12 @@
 #include <vector>
 
 namespace mounts {
+// Measured on the animal by tools/generate_seats.py, in the space of its torso bone.
 struct Seat {
     std::string_view name;
-    float at[3];
+    float at[3];  // where the rider touches the back
+    float pitch;  // tilt of the rider, positive leans ahead
+    float legs;   // angle between the legs and the vertical
 };
 inline constexpr Seat seats[] = {
 #include "seats.inc"

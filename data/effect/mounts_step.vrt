@@ -1,0 +1,31 @@
+mmoEffectPrototype
+{
+	element
+	{
+		mmoEffectElement
+		{
+			material "effect-electricsmoke";
+			lifetime 0.3 0.45;
+			size 0.35 0.7;
+			sizeAnim
+			{
+				0.0 0.35;
+				1.0 1.0;
+			}
+			opacityAnim
+			{
+				0.0 0.5;
+				1.0 0.0;
+			}
+			speed 0.2 0.6;
+			color 0.78 0.66 0.48 1.0;
+			useCustomColor true;
+			customColorFactor 1.0;
+			angle 0 360;
+			immediateSpawn 2;
+			space "world";
+			spawnShape "sphere";
+			shapeParam 0.2;
+		}
+	}
+}
