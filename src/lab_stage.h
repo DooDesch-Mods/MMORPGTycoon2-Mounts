@@ -30,6 +30,7 @@ void* stage_table[7]{};
 void* stage_camera = nullptr;
 void stage_look(void* camera, float) {
     const V3 up{0, 1, 0};
+    at<V3>(camera, 0x20) = up;
     reinterpret_cast<void (*)(void*, const V3*, const V3*, const V3*, float)>(image + 0x69460)(camera, &stage.eye, &stage.focus, &up, stage.fov);
 }
 void stage_camera_on() {
@@ -143,9 +144,26 @@ void stage_place(void* toon, const Mark& mark) {
     q[1] = std::sin(yaw / 2);
     q[3] = std::cos(yaw / 2);
 }
+// Counts riders in view that stand in each other, to compare builds.
+void stage_spacing() {
+    static uint64_t next = 0;
+    const auto now = GetTickCount64();
+    if (now < next || stage_on) return;
+    next = now + 2000;
+    std::vector<std::pair<V3, V3>> seen;  // walking line, drawn place
+    for (const auto& [toon, ride] : rides)
+        if (ride.mounted && ride.motion.started && now - ride.seen < 200 && at<uint8_t>(toon, game::detailed) && at<uint8_t>(toon, game::visible)) seen.emplace_back(position_of(toon), ride.motion.last);
+    size_t before = 0, after = 0;
+    for (size_t i = 0; i < seen.size(); ++i)
+        for (size_t k = i + 1; k < seen.size(); ++k) {
+            before += flat_distance(&seen[i].first.x, &seen[k].first.x) < 1.6f;
+            after += flat_distance(&seen[i].second.x, &seen[k].second.x) < 1.6f;
+        }
+    log("info", "Spacing: " + std::to_string(seen.size()) + " riders in view, pairs in each other " + std::to_string(before) + " on the line, " + std::to_string(after) + " as drawn");
+}
 void stage_hide(void* toon) {
-    const V3 away = position_of(toon) - stage.focus;
-    if (dot(away, away) > stage.hide * stage.hide) return;
+    if (flat_distance(&at<float>(toon, game::position), &stage.focus.x) > stage.hide) return;
+    at<float>(toon, game::position + 4) = -500;  // takes the name along, the next update puts the character back
     void* const actor = at<void*>(toon, game::actor);
     void* const mount = at<void*>(toon, game::mount);
     for (void* const skeleton : {actor ? skeleton_of(at<void*>(actor, 0)) : nullptr, mount ? skeleton_of(at<void*>(mount, game::type_model)) : nullptr})
@@ -187,6 +205,7 @@ void stage_frame() {
     static uint64_t next = 0;
     if (!path[0] && !GetEnvironmentVariableW(L"MOUNTS_LAB_STAGE", path, 511)) return;
     if (!world_open || !hooked) return;
+    stage_spacing();
     const auto now = GetTickCount64();
     if (stage_grabs >= 0) {
         std::ofstream(stage.picture + ".done") << stage_grabs.exchange(-1) << " pictures, " << stage.marks.size() << " riders";

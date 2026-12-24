@@ -31,7 +31,7 @@ constexpr uintptr_t toon_vtable = 0x174b230;
 constexpr uintptr_t string_assign = 0x11cb680, remove_mount = 0x3a2270, set_animation = 0x34d30;
 constexpr uintptr_t evaluate = 0x3b0c0;  // skeleton instance: local to world matrices
 constexpr uintptr_t effect_load = 0x17e620, effect_manager = 0x50e7f0, effect_spawn = 0x189b90, effect_done = 0x188960, effect_remove = 0x189cc0;
-constexpr uintptr_t current_map = 0xb40190, terrain_height = 0x32ed10;
+constexpr uintptr_t current_map = 0xb40190, terrain_height = 0x32ec10;
 struct Pin {
     uintptr_t rva;
     size_t length;
@@ -46,7 +46,7 @@ constexpr Pin pins[] = {
     {effect_spawn, 292, "9a4688ec0d6dfb6a8e391e3373964647d00bc141070002b8e75e6a303aeab2d0"},
     {effect_done, 555, "e9ce24579accf30fd6b0978022533e896952b129830293f125d2ff07dadf5290"},
     {current_map, 277, "c64215a56c45f31af832823d94e82be13f9c77b286c6d7953f0283130ddc52cf"},
-    {terrain_height, 47, "e979c30f9aba82484366bf01ea8c706c765a9c0838e4f5c6356635f2cd4228b8"},
+    {terrain_height, 47, "9951307543ab6383ba615cd02bffcdf2b1413a66091378db2a5a5a1d474d7a1f"},
     {effect_remove, 110, "a6284cc9525282e228b2048026983913e121d908ef6de43ac9c83d51847377c9"},
 };
 enum Field : size_t {
@@ -289,6 +289,33 @@ float yaw_of(void* toon) {
     return std::atan2(ahead.x, ahead.z);
 }
 
+// Riders in view and where they were drawn last. Only the character update uses them.
+struct Spot {
+    uint64_t uid, seen;
+    V3 at;
+    float yaw;
+};
+std::vector<Spot> spots;
+// Way from the walking line to the place beside it where this rider has room.
+float find_room(uint64_t uid, V3 line, float yaw, float now) {
+    static std::vector<Neighbor> others;
+    others.clear();
+    const auto time = GetTickCount64();
+    std::erase_if(spots, [&](const Spot& spot) { return time - spot.seen > 300; });
+    const V3 side = beside(yaw, 1), ahead{std::sin(yaw), 0, std::cos(yaw)};
+    for (const auto& spot : spots) {
+        const V3 way = spot.at - line;
+        if (spot.uid != uid && std::fabs(way.y) < 3) others.push_back({dot(way, ahead), dot(way, side), std::cos(spot.yaw - yaw) < 0, uid > spot.uid});
+    }
+    return make_way(lane(uid), now, others);
+}
+void take_room(uint64_t uid, V3 at, float yaw) {
+    const Spot spot{uid, GetTickCount64(), at, yaw};
+    const auto own = std::find_if(spots.begin(), spots.end(), [&](const Spot& other) { return other.uid == uid; });
+    if (own == spots.end()) spots.push_back(spot);
+    else *own = spot;
+}
+
 // Replaces the pose that the game has just given to the rider and the animal.
 void pose_ride(void* toon, Ride& ride, float dt) {
     void* const mount = at<void*>(toon, game::mount);
@@ -310,12 +337,14 @@ void pose_ride(void* toon, Ride& ride, float dt) {
     const bool posed = false;
 #endif
     if (!motion.started) motion.aside = {};
-    const V3 wanted = posed ? V3{} : beside(yaw, lane(ride.uid, flat_distance(&at<float>(toon, game::position), &at<float>(toon, game::destination))));
+    const float distance = flat_distance(&at<float>(toon, game::position), &at<float>(toon, game::destination));
+    const V3 wanted = posed ? V3{} : beside(yaw, find_room(ride.uid, line, yaw, dot(motion.aside, beside(yaw, 1))) * trip_end(distance));
     motion.aside.x = follow(motion.aside.x, wanted.x, dt, 0.5f);
     motion.aside.z = follow(motion.aside.z, wanted.z, dt, 0.5f);
     // A bridge is higher than the terrain, so only the difference between the lane and the line counts.
-    motion.aside.y = std::clamp(terrain_height(line + V3{motion.aside.x, 0, motion.aside.z}) - terrain_height(line), -0.5f, 0.5f);
+    motion.aside.y = std::clamp(terrain_height(line + V3{motion.aside.x, 0, motion.aside.z}) - terrain_height(line), -1.f, 1.f);
     travel(motion, line + motion.aside, yaw, dt);
+    take_room(ride.uid, motion.last, yaw);
     place_skeleton(animal, place(ground(motion), motion.last, pop(motion)));
 
     const auto& frame = bones_of(animal);

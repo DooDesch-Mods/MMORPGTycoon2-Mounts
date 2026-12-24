@@ -13,9 +13,10 @@ def font(name, size): return ImageFont.truetype(f"C:/Windows/Fonts/{name}.ttf", 
 
 def main():
     scene = Image.open(sys.argv[1]).convert("RGB")
-    # The strip between the upper panels and the toolbar of the game, on the right of the banner.
+    # The riders of the staged group, on the right of the banner.
     w, h = scene.size
-    strip = scene.crop((int(w * 0.29), int(h * 0.27), int(w * 0.70), int(h * 0.27 + w * 0.41 * HEIGHT / 1130)))
+    left, wide = 0.24, 0.72
+    strip = scene.crop((int(w * left), int(h * 0.15), int(w * (left + wide)), int(h * 0.15 + w * wide * HEIGHT / 1130)))
     strip = strip.resize((1130 * SCALE, HEIGHT * SCALE), Image.LANCZOS)
     banner = Image.new("RGB", (WIDTH * SCALE, HEIGHT * SCALE), NIGHT)
     fade = Image.new("L", (1130, 1))

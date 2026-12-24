@@ -19,7 +19,7 @@ Subscribers in MMORPG Tycoon 2 ride the monsters of your world on long trips.
 
 24 animals can carry riders: armadillo, bear, boar, capybara, cat, chained dragon, cow, crocodile, frog, goat, gorilla, isopod, lion, lizard, panda, rat, rhino, skeleton dog, spider, tortoise, triceratops, walrus, wolf and worm.
 
-![Subscribers riding a cow, a cat, a spider and a gorilla](assets/screenshots/riders.png)
+![Subscribers riding a spider, a bear, a lion and a chained dragon](assets/screenshots/riders.png)
 
 ## Choose hunting grounds
 
@@ -49,8 +49,7 @@ Change them in the in-game Mods window. They apply at once.
 
 ## Not checked in the game yet
 
-- The dust under galloping animals and the golden cloud after a hunt. Both were redrawn last.
-- Hunts and saved animals with Framework 0.8.0. They were tested with 0.7.2.
+- How riders make way for each other on busy roads. This is new in 0.1.1.
 
 ## Co-op
 

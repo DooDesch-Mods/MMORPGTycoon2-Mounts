@@ -3,6 +3,8 @@
 // Axes of a character: +x to its left, +y up, +z ahead. Matrices are column major, as in the game.
 #include "ride.h"
 
+#include <vector>
+
 namespace mounts {
 struct V3 {
     float x = 0, y = 0, z = 0;
@@ -82,9 +84,25 @@ inline void travel(Motion& m, V3 position, float yaw, float dt) {
 }
 // Characters on the same way walk on the same line. Each rider keeps a lane of their own beside it, and returns to the
 // line before the trip ends.
-inline float lane(uint64_t uid, float distance) {
-    const float unit = float((uid * 0x9e3779b97f4a7c15ull) >> 40) / float(1 << 24);
-    return (unit * 2 - 1) * std::clamp((distance - 2) / 8, 0.f, 1.f);
+constexpr float lane_width = 1.5f, widest_lane = 2.5f, rider_gap = 2.4f, rider_length = 3.4f;
+inline float lane(uint64_t uid) { return (float((uid * 0x9e3779b97f4a7c15ull) >> 40) / float(1 << 24) * 2 - 1) * lane_width; }
+inline float trip_end(float distance) { return std::clamp((distance - 2) / 8, 0.f, 1.f); }
+// Another rider, seen from the walking line of this one.
+struct Neighbor {
+    float ahead, aside;
+    bool oncoming, after;  // rides the other way; comes after this rider in a fixed order
+};
+// Leaves the lane as far as a rider next to this one needs. Two riders on the same spot part by the fixed order, and
+// oncoming ones both keep to the same hand.
+inline float make_way(float lane, float now, const std::vector<Neighbor>& others) {
+    float way = lane;
+    for (const auto& other : others) {
+        if (std::fabs(other.ahead) > rider_length || std::fabs(way - other.aside) >= rider_gap) continue;
+        const float apart = now - other.aside;
+        const bool up = std::fabs(apart) > 0.2f ? apart > 0 : other.oncoming || other.after;
+        way = other.aside + (up ? rider_gap : -rider_gap);
+    }
+    return std::clamp(way, -widest_lane, widest_lane);
 }
 inline V3 beside(float yaw, float way) { return {std::cos(yaw) * way, 0, -std::sin(yaw) * way}; }
 inline M3 ground(const Motion& m) { return turn_y(m.yaw) * turn_x(-m.slope) * turn_z(m.lean); }

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.1
+
+### Changed
+
+- Riders on the same road keep lanes of their own and make way for each other. This is not checked in the game yet.
+- License links corrected, new pictures.
+
 ## 0.1.0
 
 ### Added

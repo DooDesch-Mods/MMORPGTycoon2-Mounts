@@ -81,9 +81,18 @@ int main() {
     check(drop_height(jump) == 0, "a drop ends on the ground");
 
     float widest = 0;
-    for (uint64_t uid = 1; uid < 200; ++uid) widest = std::max(widest, std::fabs(lane(uid, 50)));
-    check(widest > 0.9f && widest <= 1 && lane(3, 50) != lane(4, 50) && lane(3, 50) == lane(3, 90), "riders keep different lanes");
-    check(lane(3, 1) == 0 && near_to(beside(1.5707964f, 2), {0, 0, -2}), "a lane lies beside the way and ends before the trip");
+    for (uint64_t uid = 1; uid < 200; ++uid) widest = std::max(widest, std::fabs(lane(uid)));
+    check(widest > 0.9f * lane_width && widest <= lane_width && lane(3) != lane(4), "riders keep different lanes");
+    float first = 0.1f, second = 0.1f;
+    for (int i = 0; i < 300; ++i) {
+        const float a = make_way(0.1f, first, {{0, second, false, false}}), b = make_way(0.1f, second, {{0, first, false, true}});
+        first = follow(first, a, 0.016f, 0.5f);
+        second = follow(second, b, 0.016f, 0.5f);
+    }
+    check(second - first > rider_gap - 0.05f && second - first < rider_gap + 0.05f, "two riders on the same spot part and stay apart");
+    check(make_way(0.4f, 0, {{rider_length + 1, 0.4f, false, true}, {0, -2.1f, false, true}}) == 0.4f, "a rider with room keeps the lane");
+    check(make_way(0, 0, {{1, 0, true, false}}) == rider_gap && make_way(0, 0, {{1, 0, true, true}}) == rider_gap, "oncoming riders keep to the same hand");
+    check(trip_end(1) == 0 && trip_end(50) == 1 && near_to(beside(1.5707964f, 2), {0, 0, -2}), "a lane lies beside the way and ends before the trip");
 
     check(hunt_done(1, 5, 5) && !hunt_done(1, 5, 4) && !hunt_done(1, 0, 0) && !hunt_done(3, 1, 9), "a hunt ends with the last monster");
     Owners owners;

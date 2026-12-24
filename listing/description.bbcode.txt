@@ -44,8 +44,7 @@ Needs MMORPG Tycoon 2 game build 26719430 on Steam (Windows x64) and [url=https:
 
 [size=5][b]Not checked in the game yet[/b][/size]
 [list]
-[*]The dust under galloping animals and the golden cloud after a hunt. Both were redrawn last.[/*]
-[*]Hunts and saved animals with Framework 0.8.0. They were tested with 0.7.2.[/*]
+[*]How riders make way for each other on busy roads. This is new in 0.1.1.[/*]
 [/list]
 
 [size=5][b]Links[/b][/size]

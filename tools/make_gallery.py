@@ -1,7 +1,8 @@
-"""Draw the store pictures in listing/ from the banner and two sheets of game captures.
+"""Draw the store pictures in listing/ and assets/ from game captures.
 
-Usage: python tools/make_gallery.py CLOSEUPS RELEASE (needs Pillow, Windows fonts)
-CLOSEUPS is a grid of 4x4 cells of 430x380. RELEASE holds a lizard, a bear and the zone window, 1440x400.
+Usage: python tools/make_gallery.py CAPTURES [WINDOW] (needs Pillow, Windows fonts)
+CAPTURES is a folder with 1-group, 2-row, 3-dragon, 4-spider and 5-taming as PNG, 1920x1080.
+WINDOW is a capture of the zone window, 361x381. Without it, hunting-ground.png stays as it is.
 """
 import sys
 from pathlib import Path
@@ -11,7 +12,6 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "listing"
 W, H, S = 1280, 720, 2
 NIGHT, INK, MUTED, CYAN, GOLD = (11, 23, 34), (242, 247, 252), (168, 196, 212), (99, 230, 213), (255, 200, 97)
-CELL = (430, 380)
 
 
 def font(name, size): return ImageFont.truetype(f"C:/Windows/Fonts/{name}.ttf", size * S)
@@ -33,9 +33,8 @@ def panel(title, lines, size):
 def save(image, name): image.resize((W, H), Image.LANCZOS).save(OUT / name, optimize=True)
 
 
-def cover():
-    scene = Image.open(ROOT / "assets/brand/banner.png").convert("RGB").crop((1160, 0, 1920, 640))
-    scene = scene.resize((855 * S, H * S), Image.LANCZOS)
+def cover(group):
+    scene = group.crop((500, 0, 1782, 1080)).resize((855 * S, H * S), Image.LANCZOS)
     fade = Image.new("L", (855, 1))
     for x in range(855): fade.putpixel((x, 0), int(255 * min(1.0, x / 130)))
     image = panel("MOUNTS", ("Your subscribers ride the", "monsters of your world."), 92)
@@ -46,18 +45,16 @@ def cover():
     save(image, "cover.png")
 
 
-def animals(closeups, release):
-    cells = [closeups.crop((c * CELL[0], r * CELL[1], (c + 1) * CELL[0], (r + 1) * CELL[1])) for r, c in ((3, 1), (1, 1), (3, 3))]
-    cells[1:1] = [release.crop((90, 20, 520, 400)), release.crop((565, 20, 995, 400))]
-    cells.append(closeups.crop((0, 2 * CELL[1], CELL[0], 3 * CELL[1])))
-    sheet = Image.new("RGB", (3 * CELL[0] + 12, 2 * CELL[1] + 6), NIGHT)
-    for number, cell in enumerate(cells):
-        sheet.paste(cell, (number % 3 * (CELL[0] + 6), number // 3 * (CELL[1] + 6)))
-    sheet.save(OUT / "animals.png", optimize=True)
+def riders(captures):
+    for source in sorted(captures.glob("[2-5]-*.png")):
+        Image.open(source).convert("RGB").save(OUT / f"{source.stem[2:]}.jpg", quality=92)
+    Image.open(captures / "1-group.png").convert("RGB").save(OUT / "group.jpg", quality=92)
+    row = Image.open(captures / "2-row.png").convert("RGB").crop((0, 180, 1920, 900))
+    row.resize((1280, 480), Image.LANCZOS).save(ROOT / "assets/screenshots/riders.png", optimize=True)
 
 
-def hunting(release):
-    window = release.crop((1060, 0, 1421, 381)).resize((620 * S, 650 * S), Image.LANCZOS)
+def hunting(window):
+    window = window.resize((620 * S, 650 * S), Image.LANCZOS)
     image = panel("HUNTING\nGROUND", ("Tick the box on a monster zone.", "Hunt quests there tame", "the animal."), 76)
     image.paste(window, (620 * S, 35 * S))
     ImageDraw.Draw(image).rounded_rectangle([644 * S, 474 * S, 996 * S, 536 * S], 12 * S, outline=GOLD, width=4 * S)
@@ -65,8 +62,8 @@ def hunting(release):
 
 
 if __name__ == "__main__":
-    closeups, release = (Image.open(name).convert("RGB") for name in sys.argv[1:3])
-    cover()
-    animals(closeups, release)
-    hunting(release)
-    print("info: cover.png, animals.png and hunting-ground.png written to", OUT)
+    captures = Path(sys.argv[1])
+    cover(Image.open(captures / "1-group.png").convert("RGB"))
+    riders(captures)
+    if len(sys.argv) > 2: hunting(Image.open(sys.argv[2]).convert("RGB"))
+    print("info: store pictures written to", OUT)
