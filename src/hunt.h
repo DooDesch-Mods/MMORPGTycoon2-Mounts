@@ -54,7 +54,7 @@ inline nlohmann::json marked_to_json(const Marked& marked) {
 inline Marked marked_from_json(const nlohmann::json& rows) {
     Marked marked;
     for (const auto& row : rows) {
-        if (row.is_number_unsigned()) marked[row.get<uint64_t>()] = {};
+        if (row.is_number_integer()) marked[row.get<uint64_t>()] = {};
         else marked[row.at("zone").get<uint64_t>()] = {row.at("per_kill").get<bool>(), std::clamp(row.at("chance").get<double>(), 0.0, 100.0)};
     }
     return marked;

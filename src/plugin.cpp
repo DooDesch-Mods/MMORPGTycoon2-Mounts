@@ -175,7 +175,9 @@ struct Zone {
 std::vector<Zone> zones;
 Marked marked;  // zones the player has chosen
 std::map<std::pair<int, int>, std::pair<std::string, const Seat*>> monsters;  // by kind and index
-uint64_t next_zones = 0, next_save = 0;
+uint64_t next_zones = 0, next_save = 0, next_reward = 0;
+std::string shown_giver, reward_failure;     // the quest giver whose Quests tab is open
+std::pair<std::string, std::string> reward;  // quest giver and text
 std::string last_failure;
 
 Json request(const char* operation, const Json& arguments) {
@@ -851,22 +853,24 @@ std::string reward_text(const std::string& giver) {
     if (rewards.empty()) return {};
     return "Mount: " + *rewards.begin() + (rewards.size() > 1 ? " and " + std::to_string(rewards.size() - 1) + " more" : "");
 }
-void draw_quest_tab() {
-    static std::string giver, text;
-    static uint64_t next = 0;
-    const auto window = request("ui.rows", {{"place", quest_tab}, {"rows", {{reward_row, {{"visible", !text.empty()}, {"text", text}}}}}});
-    if (!window.at("visible").get<bool>()) {
-        giver.clear();
-        text.clear();
-        return;
+// The framework answers quest queries only in the update, so the text of a new quest giver appears one update later.
+void read_reward() {
+    if (shown_giver.empty()) return;
+    try {
+        reward = {shown_giver, reward_text(shown_giver)};
+        reward_failure.clear();
+    } catch (const std::exception& error) {
+        reward = {};
+        if (reward_failure != error.what()) log("error", "Mount reward: " + (reward_failure = error.what()));
     }
-    const auto uid = window.at("uid").get<std::string>();
-    const auto now = GetTickCount64();
-    if (uid == giver && now < next) return;
-    giver = uid;
-    next = now + 1000;
-    text.clear();
-    text = reward_text(uid);
+}
+void draw_quest_tab() {
+    const bool known = !shown_giver.empty() && reward.first == shown_giver && !reward.second.empty();
+    const auto window = request("ui.rows", {{"place", quest_tab}, {"rows", {{reward_row, {{"visible", known}, {"text", known ? reward.second : std::string()}}}}}});
+    const auto uid = window.at("visible").get<bool>() ? window.at("uid").get<std::string>() : std::string();
+    if (uid == shown_giver) return;
+    shown_giver = uid;
+    next_reward = 0;
 }
 void MT2FW_CALL on_render(void*, const char*, size_t) {
     static std::string zone_reported, quest_reported;
@@ -932,6 +936,10 @@ void MT2FW_CALL on_update(void*, const char*, size_t) {
             next_zones = now + 5000;
             scan_zones();
         }
+        if (now >= next_reward) {
+            next_reward = now + 1000;
+            read_reward();
+        }
         if (now >= next_save) {
             next_save = now + 2000;
             write_owners();
@@ -967,6 +975,8 @@ void MT2FW_CALL on_world_leave(void*, const char*, size_t) {
     zones.clear();
     marked.clear();
     world_epoch = nullptr;
+    shown_giver.clear();
+    reward = {};
     effects.clear();  // the game frees them with the world
     skeletons.clear();
     std::lock_guard lock(gate);
