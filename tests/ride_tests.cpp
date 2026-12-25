@@ -95,6 +95,16 @@ int main() {
     check(trip_end(1) == 0 && trip_end(50) == 1 && near_to(beside(1.5707964f, 2), {0, 0, -2}), "a lane lies beside the way and ends before the trip");
 
     check(hunt_done(1, 5, 5) && !hunt_done(1, 5, 4) && !hunt_done(1, 0, 0) && !hunt_done(3, 1, 9), "a hunt ends with the last monster");
+    check(wins({}, 0.9999) && wins({false, 25}, 0.2499) && !wins({false, 25}, 0.25) && wins({true, 0.1}, 0.0009) && !wins({true, 0.1}, 0.001), "the chance decides about the animal");
+    check(other_way({}) == Terms{true, 0.1} && other_way({true, 1}) == Terms{} && next_chance({}) == Terms{false, 50} && next_chance({false, 5}) == Terms{} && next_chance({true, 0.05}) == Terms{true, 1}, "a click goes to the next step");
+    check(chance_text({}, 344) == "Chance: 100 %, every hunt" && chance_text({false, 25}, 0) == "Chance: 25 %, about 1 in 4 hunts" && chance_text({true, 0.1}, 344) == "Chance: 0.1 %, about 1 every 3 days" &&
+          chance_text({true, 1}, 344) == "Chance: 1 %, about 3 a day" && chance_text({true, 0.05}, 0) == "Chance: 0.05 %", "the button tells how many animals to expect");
+    const Marked marked{{7, {}}, {9, {true, 0.05}}};
+    check(marked_from_json(marked_to_json(marked)) == marked && marked_from_json({7, 9}) == Marked{{7, {}}, {9, {}}}, "hunting grounds survive saving, also those of 0.1");
+    Tally tally;
+    for (int kill = 1; kill <= 5; ++kill) tally.add(kill);
+    tally.add(1);
+    check(tally.today == 1 && tally.daily() == 5, "a new day keeps the kills of the last one");
     Owners owners;
     check(tame(owners, 7, find_seat("bear")) && !tame(owners, 7, find_seat("wolf")) && owners.at(7) == find_seat("bear"), "a character keeps the first animal");
     check(!tame(owners, 8, nullptr) && tame(owners, 9, find_seat("wolf")), "only an animal with a seat can be tamed");

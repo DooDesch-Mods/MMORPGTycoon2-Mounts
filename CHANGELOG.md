@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.0
+
+### Added
+
+- Choose for each hunting ground how subscribers get the animal: by finishing a hunt quest or with every kill.
+- Choose the chance, from 100 % to 5 % for a hunt quest and from 1 % to 0.05 % for a kill. The button also tells about how many animals to expect.
+- The Quests tab of a quest giver shows which mount its hunts can bring.
+
+### Changed
+
+- With a hunt quest, a subscriber tames the animal at the moment of the last kill. Hunting grounds from 0.1 keep working with a chance of 100 %.
+
 ## 0.1.1
 
 ### Changed

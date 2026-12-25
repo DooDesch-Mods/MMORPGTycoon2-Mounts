@@ -2,7 +2,7 @@
   "id": "doodesch.mounts",
   "name": "Mounts",
   "description": "Characters ride the monsters of your world on long trips and travel faster.",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "api_version": "1.5.0",
   "type": "native",
   "entry": "MT2Mounts.dll",

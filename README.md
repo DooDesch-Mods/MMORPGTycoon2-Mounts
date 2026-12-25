@@ -12,7 +12,7 @@ Subscribers in MMORPG Tycoon 2 ride the monsters of your world on long trips.
 
 - Subscribers mount up when their trip is longer than 40 units, and travel 1.8 times as fast.
 - Each animal has its own seat. The rider moves with its gait, leans into curves and tilts with the slope.
-- You choose the hunting grounds. A subscriber who finishes a hunt quest there tames that animal, rides it back to the quest giver and keeps it.
+- You choose the hunting grounds. Subscribers tame that animal there and keep it, by finishing a hunt quest or with a lucky kill. You set the chance.
 - Without a hunting ground, every subscriber from level 3 rides one of the monsters you placed, if it can carry a rider. A world without one gets wolves.
 - Riders dismount to fight, to enter a building, to take a flight path and when they arrive.
 - A party rides only when all of its members can.
@@ -24,9 +24,17 @@ Subscribers in MMORPG Tycoon 2 ride the monsters of your world on long trips.
 ## Choose hunting grounds
 
 1. Click a monster zone and tick **Hunting ground for mounts** on the first tab of its window.
-2. Give a quest giver a quest to defeat monsters in that zone, if it does not have one yet.
+2. Click **Tamed by** to choose how subscribers get the animal, and **Chance** to go to the next value.
+3. For hunt quests, give a quest giver a quest to defeat monsters in that zone, if it does not have one yet.
 
-From the first hunting ground on, only subscribers with an animal of their own ride. The checkbox is missing on zones whose monster cannot carry a rider. A subscriber keeps the first animal they tame, also after you remove the mark.
+| Tamed by | Chance | Meaning |
+| --- | --- | --- |
+| Hunt quest | 100, 50, 25, 10 or 5 % | Counts once for each finished hunt quest in the zone |
+| Every kill | 1, 0.5, 0.1 or 0.05 % | Counts for everyone who helped to defeat a monster there, with or without a quest |
+
+A new hunting ground starts with hunt quests and 100 %. The Quests tab of a quest giver shows the mount that its hunts can bring.
+
+From the first hunting ground on, only subscribers with an animal of their own ride, so a low chance means few riders for a long time. The checkbox is missing on zones whose monster cannot carry a rider. A subscriber keeps the first animal they tame, also after you remove the mark.
 
 ## Install
 
