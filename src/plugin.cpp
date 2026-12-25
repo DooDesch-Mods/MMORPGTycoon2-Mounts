@@ -12,6 +12,7 @@
 #include <filesystem>
 #include <fstream>
 #include <mutex>
+#include <random>
 #include <set>
 #include <stdexcept>
 #include <unordered_map>
@@ -23,11 +24,16 @@ using Json = nlohmann::json;
 constexpr const char* mod_id = "doodesch.mounts";
 constexpr const char* zone_window = "zone.general";
 constexpr const char* checkbox = "hunting_ground";
+constexpr const char *way_button = "tamed_by", *chance_button = "chance";
+constexpr const char *quest_tab = "npc.quests", *reward_row = "mount";
 constexpr const char* target_name = "character.update.3a4e50";
 
 // Layout of MT2.exe, Steam build 26719430.
 namespace game {
 constexpr uintptr_t toon_vtable = 0x174b230;
+// The game tells every character that took part in a kill: (character, monster).
+constexpr uintptr_t defeated_monster = 0x3f0d60, defeated_slot = toon_vtable + 0x418;
+constexpr size_t monster_zone = 0x8d0, monster_zone_link = 0x8d8, zone_kills_today = 0x574;
 constexpr uintptr_t string_assign = 0x11cb680, remove_mount = 0x3a2270, set_animation = 0x34d30;
 constexpr uintptr_t evaluate = 0x3b0c0;  // skeleton instance: local to world matrices
 constexpr uintptr_t effect_load = 0x17e620, effect_manager = 0x50e7f0, effect_spawn = 0x189b90, effect_done = 0x188960, effect_remove = 0x189cc0;
@@ -38,6 +44,7 @@ struct Pin {
     const char* sha256;
 };
 constexpr Pin pins[] = {
+    {defeated_monster, 704, "f339c6e1f06a1f31adcfa841910fbf86916f530529e0b93d27a7279c28b1ac36"},
     {remove_mount, 43, "222ddbc6715074519fcc607264b5a52823a0785e6fdd781d9bfc351b4970cc17"},
     {set_animation, 78, "4fd3cb3a2127c32be6108532b749dce330743023b2bb0425b307aebf59f6e4f7"},
     {evaluate, 4575, "d1d5764a2a200c675c4a7b2d0160a45109dba6969a1c07ff57ccab3126f6a684"},
@@ -84,6 +91,7 @@ struct String {
 template <class T> T& at(void* object, size_t offset) { return *reinterpret_cast<T*>(static_cast<char*>(object) + offset); }
 
 using Update = void (*)(void*, float);
+using Defeated = void (*)(void*, void*);
 using Assign = void* (*)(void*, const game::String*);
 using RemoveMount = void (*)(void*);
 using SetAnimation = bool (*)(void*, const game::String*);
@@ -115,7 +123,6 @@ struct Ride {
     bool wants = false, mounted = false;
     const Seat* seat = nullptr;
     const Seat* prize = nullptr;  // the animal this character has hunted
-    uint64_t next_look = 0;  // for finished hunts
     bool tamed = false;      // has just won the animal and rides it home, however short the way
     Motion motion{};
 };
@@ -123,7 +130,13 @@ std::mutex gate;  // guards everything down to the messages
 std::unordered_map<void*, Ride> rides;
 std::vector<const Seat*> stable;
 Rules rules;
-std::unordered_map<uint64_t, const Seat*> grounds;  // hunting grounds: zone and its animal
+struct Ground {
+    const Seat* seat = nullptr;
+    Terms terms;
+};
+std::unordered_map<uint64_t, Ground> grounds;  // hunting grounds by zone
+std::unordered_map<uint64_t, Tally> tallies;   // kills by zone
+std::mt19937_64 dice{std::random_device{}()};
 Owners owners;
 bool owners_changed = false;
 #ifdef MOUNTS_LAB
@@ -151,7 +164,8 @@ uint64_t next_sweep = 0;
 // Used on the framework's callback thread only.
 std::set<std::string> known_types;
 uint64_t next_check = 0, next_scan = 0, next_report = 0;
-bool world_open = false, saved_read = false, zones_wanted = false, checkbox_added = false;
+bool world_open = false, saved_read = false, zones_wanted = false, checkbox_added = false, reward_added = false, kills_watched = false;
+Json world_epoch;  // part of every handle
 struct Zone {
     uint64_t uid = 0;
     std::string name, monster;
@@ -159,7 +173,7 @@ struct Zone {
     int level = 0;
 };
 std::vector<Zone> zones;
-std::set<uint64_t> marked;  // zones the player has chosen
+Marked marked;  // zones the player has chosen
 std::map<std::pair<int, int>, std::pair<std::string, const Seat*>> monsters;  // by kind and index
 uint64_t next_zones = 0, next_save = 0;
 std::string last_failure;
@@ -374,23 +388,41 @@ void* linked(void* object, size_t field, size_t link) {
     void* const proxy = at<void*>(object, link);
     return proxy && at<void*>(proxy, 0) ? at<void*>(object, field) : nullptr;
 }
-// Looks for a finished hunt in a hunting ground. The character still has to report to the quest giver, and rides there.
-void look_for_hunt(void* toon, Ride& ride) {
+// Counts the kill, and gives the animal of a hunting ground to a lucky character. After a hunt quest the character
+// still has to report to the quest giver, and rides there.
+void on_defeated(void* toon, void* monster) {
+    const auto forward = reinterpret_cast<Defeated>(image + game::defeated_monster);
+    void* const zone = linked(monster, game::monster_zone, game::monster_zone_link);
+    if (!zone || !riding_allowed) return forward(toon, monster);
+    // The count of a finished hunt stays until the character reports, so only the kill that completes it may win.
+    // This looks before the call, because a kill can end in a new level, and that removes the quests.
+    bool finished = false;
     void** const rows = at<void**>(toon, game::quest_rows);
     const auto count = at<int32_t>(toon, game::quest_count);
     for (int32_t i = 0; rows && i < count; ++i) {
         void* const quest = rows[i] ? linked(rows[i], game::row_quest, game::row_quest_link) : nullptr;
-        if (!quest || !hunt_done(at<int32_t>(quest, game::quest_action), at<int32_t>(quest, game::quest_needed), at<int32_t>(rows[i], game::row_defeated))) continue;
-        void* const zone = linked(quest, game::quest_target, game::quest_target_link);
-#ifdef MOUNTS_LAB
-        if (zone && grounds.contains(at<uint64_t>(zone, game::uid))) lab_zone = zone;
-#endif
-        const auto ground = zone ? grounds.find(at<uint64_t>(zone, game::uid)) : grounds.end();
-        if (ground == grounds.end() || !tame(owners, ride.uid, ground->second)) continue;
-        ride.tamed = owners_changed = true;
-        if (owners.size() <= 3) later("info", "Character " + std::to_string(ride.uid) + " tamed " + std::string(ground->second->name));
-        return;
+        if (!quest || linked(quest, game::quest_target, game::quest_target_link) != zone) continue;
+        const auto action = at<int32_t>(quest, game::quest_action), needed = at<int32_t>(quest, game::quest_needed), defeated = at<int32_t>(rows[i], game::row_defeated);
+        finished |= !hunt_done(action, needed, defeated) && hunt_done(action, needed, defeated + 1);
     }
+    forward(toon, monster);
+
+    const auto uid = at<uint64_t>(toon, game::uid);
+    std::lock_guard lock(gate);
+    if (owners.contains(uid)) return;
+    const auto zone_uid = at<uint64_t>(zone, game::uid);
+    tallies[zone_uid].add(at<int32_t>(zone, game::zone_kills_today));
+    const auto ground = grounds.find(zone_uid);
+    if (ground == grounds.end()) return;
+#ifdef MOUNTS_LAB
+    lab_zone = zone;
+#endif
+    const auto& [seat, terms] = ground->second;
+    if (!terms.per_kill && !finished) return;
+    if (!wins(terms, std::uniform_real_distribution<double>(0, 1)(dice)) || !tame(owners, uid, seat)) return;
+    owners_changed = true;
+    if (const auto ride = rides.find(toon); ride != rides.end() && ride->second.uid == uid) ride->second.tamed = true;
+    if (owners.size() <= 3) later("info", "Character " + std::to_string(uid) + " tamed " + std::string(seat->name) + (terms.per_kill ? " with a kill" : " with a hunt quest"));
 }
 
 // Decides about the ride of one character. A party rides together, because it walks at the pace of its slowest member.
@@ -469,10 +501,6 @@ void ride_update(void* toon, float dt) {
         current = &ride;
         highest_level = std::max(highest_level, s.level);
         if (s.able && s.moving) longest_trip = std::max(longest_trip, uint64_t(s.distance));
-        if (allowed && !grounds.empty() && !ride.prize && now >= ride.next_look) {
-            ride.next_look = now + 1000;
-            look_for_hunt(toon, ride);
-        }
         const bool ready = allowed && decide(toon, ride, s);
         if (!ride.mounted && ready) {
             ride.seat = ride.prize ? ride.prize : choose(stable, uid);
@@ -593,8 +621,29 @@ void route_step(const char* step, MT2FW_MT2_Result result, const MT2FW_MT2_Route
     throw std::runtime_error(std::string("Hook ") + target_name + " " + step + " failed: " + std::to_string(result) +
                              (result == MT2FW_MT2_UNAVAILABLE ? ", update MT2 Mod Framework" : "") + " " + receipt.cause);
 }
+// Puts a function into the character's table of virtual functions if the expected one is there.
+void swap_defeated(void* expected, void* wanted) {
+    auto* const slot = reinterpret_cast<void**>(image + game::defeated_slot);
+    if (*slot != expected) throw std::runtime_error("Another mod changed the kill function of the characters");
+    DWORD old = 0;
+    if (!VirtualProtect(slot, sizeof *slot, PAGE_READWRITE, &old)) throw std::runtime_error("Kill function is write protected: " + std::to_string(GetLastError()));
+    InterlockedExchangePointer(slot, wanted);
+    if (!VirtualProtect(slot, sizeof *slot, old, &old)) log("warn", "Write protection of the kill function stays off: " + std::to_string(GetLastError()));
+}
+void watch_kills(bool on) {
+    if (kills_watched == on) return;
+    void* const own = reinterpret_cast<void*>(&on_defeated);
+    void* const games = reinterpret_cast<void*>(image + game::defeated_monster);
+    swap_defeated(on ? games : own, on ? own : games);
+    kills_watched = on;
+}
 void uninstall() {
     riding_allowed = false;
+    try {
+        watch_kills(false);
+    } catch (const std::exception& error) {
+        failure(error.what());
+    }
     if (!hooked) return;
     MT2FW_MT2_RouteReceipt receipt{};
     receipt.size = sizeof receipt;
@@ -623,6 +672,11 @@ void install() {
         const auto failed = receipt;
         uninstall();
         route_step("activation", result, failed);
+    }
+    try {
+        watch_kills(true);
+    } catch (const std::exception& error) {
+        log("error", std::string("Hunting grounds give no animals: ") + error.what());
     }
     log("info", "Riding is on");
 }
@@ -680,7 +734,7 @@ void scan_monsters() {
 Json saved(const char* key, Json fallback) { return request("storage.get", {{"key", key}, {"default", std::move(fallback)}, {"scope", "world"}}); }
 void save(const char* key, Json value) { request("storage.set", {{"key", key}, {"value", std::move(value)}, {"scope", "world"}}); }
 void read_saved() {
-    marked = saved("hunting_grounds", Json::array()).get<std::set<uint64_t>>();
+    marked = marked_from_json(saved("hunting_grounds", Json::array()));
     auto known = owners_from_json(saved("animals", Json::object()));
     log("info", std::to_string(marked.size()) + " hunting grounds and " + std::to_string(known.size()) + " tamed animals in this world");
     std::lock_guard lock(gate);
@@ -704,42 +758,118 @@ bool lab_signal(const wchar_t* variable) {
     return GetEnvironmentVariableW(variable, path, 511) && GetFileAttributesW(path) != INVALID_FILE_ATTRIBUTES;
 }
 #endif
+void save_marked() { save("hunting_grounds", marked_to_json(marked)); }
 void scan_zones() {
     zones.clear();
     for (const auto& row : request("gameplay.query", {{"operation", "monsters.zones"}, {"arguments", Json::object()}})) {
         Zone zone{std::stoull(row.at("handle").at("uid").get<std::string>()), row.at("name").get<std::string>()};
         zone.level = row.at("level").get<int>();
+        world_epoch = row.at("handle").at("epoch");
         const auto found = monsters.find({1, row.at("character_index").get<int>()});
         if (found != monsters.end()) std::tie(zone.monster, zone.seat) = found->second;
         zones.push_back(std::move(zone));
     }
     // A zone that the player has removed is no hunting ground any more.
-    if (std::erase_if(marked, [](uint64_t uid) { return std::none_of(zones.begin(), zones.end(), [&](const Zone& z) { return z.uid == uid; }); }))
-        save("hunting_grounds", marked);
+    if (std::erase_if(marked, [](const auto& row) { return std::none_of(zones.begin(), zones.end(), [&](const Zone& z) { return z.uid == row.first; }); }))
+        save_marked();
 #ifdef MOUNTS_LAB
     if (lab_signal(L"MOUNTS_LAB_GROUNDS")) {
         for (const auto& zone : zones)
-            if (zone.seat) marked.insert(zone.uid);
-        save("hunting_grounds", marked);
+            if (zone.seat) marked.try_emplace(zone.uid, Terms{lab_signal(L"MOUNTS_LAB_KILLS"), 5});
+        save_marked();
     }
 #endif
-    std::unordered_map<uint64_t, const Seat*> next;
+    std::unordered_map<uint64_t, Ground> next;
     for (const auto& zone : zones)
-        if (zone.seat && marked.contains(zone.uid)) next.emplace(zone.uid, zone.seat);
+        if (const auto row = marked.find(zone.uid); zone.seat && row != marked.end()) next.emplace(zone.uid, Ground{zone.seat, row->second});
     std::lock_guard lock(gate);
     grounds = std::move(next);
     marked_count = grounds.size();
 }
-void mark(uint64_t uid, bool on) {
-    if (on) marked.insert(uid);
-    else marked.erase(uid);
-    save("hunting_grounds", marked);
-    zones_wanted = true;
+bool clicked(const Json& window, const char* row) {
+    const auto& rows = window.at("clicked");
+    return std::find(rows.begin(), rows.end(), row) != rows.end();
 }
-// Keeps the checkbox in the zone window of the game and the marked zones the same.
-void MT2FW_CALL on_render(void*, const char*, size_t) {
+// Keeps the rows in the zone window of the game and the marked zones the same.
+void draw_zone_window() {
     static uint64_t shown = 0;  // the zone in the window
-    static std::string reported;
+    const auto draw = [] {
+        const bool usable = world_open && hooked && saved_read && std::any_of(zones.begin(), zones.end(), [](const Zone& z) { return z.uid == shown && z.seat; });
+        const auto row = marked.find(shown);
+        const bool on = usable && row != marked.end();
+        Json way{{"visible", on}}, chance{{"visible", on}};
+        if (on) {
+            double kills = 0;
+            {
+                std::lock_guard lock(gate);
+                if (const auto tally = tallies.find(shown); tally != tallies.end()) kills = tally->second.daily();
+            }
+            way["text"] = row->second.per_kill ? "Tamed by: Every kill" : "Tamed by: Hunt quest";
+            chance["text"] = chance_text(row->second, kills);
+        }
+        return request("ui.rows", {{"place", zone_window}, {"rows", {{checkbox, {{"visible", usable}, {"checked", on}}}, {way_button, std::move(way)}, {chance_button, std::move(chance)}}}});
+    };
+    const auto window = draw();
+    if (!window.at("visible").get<bool>()) {
+        shown = 0;
+        return;
+    }
+    const auto uid = std::stoull(window.at("uid").get<std::string>());
+    if (uid != shown) {
+        shown = uid;
+        draw();
+        return;
+    }
+    const auto row = marked.find(uid);
+    if (clicked(window, checkbox)) {
+        if (window.at("checked").at(checkbox).get<bool>()) marked.try_emplace(uid);
+        else marked.erase(uid);
+    } else if (row != marked.end() && clicked(window, way_button)) {
+        row->second = other_way(row->second);
+    } else if (row != marked.end() && clicked(window, chance_button)) {
+        row->second = next_chance(row->second);
+    } else {
+        return;
+    }
+    save_marked();
+    zones_wanted = true;
+    const auto now = marked.find(uid);
+    log("info", "Zone " + std::to_string(uid) + (now == marked.end() ? " is no hunting ground any more" : " is a hunting ground, " + percent(now->second.chance) + (now->second.per_kill ? " per kill" : " per hunt quest")));
+}
+// The animals that the hunts of a quest giver can bring, for example "Mount: Bear, 25 %".
+std::string reward_text(const std::string& giver) {
+    if (!world_open || !hooked || !saved_read || marked.empty() || world_epoch.is_null()) return {};
+    std::set<std::string> rewards;
+    for (const auto& quest : request("gameplay.query", {{"operation", "quests.list"}, {"arguments", {{"handle", {{"epoch", world_epoch}, {"uid", giver}}}}}})) {
+        const auto& target = quest.at("destination");
+        if (!target.is_object() || !hunt_done(quest.at("action").get<int>(), 1, 1)) continue;
+        const auto uid = std::stoull(target.at("uid").get<std::string>());
+        const auto row = marked.find(uid);
+        const auto zone = std::find_if(zones.begin(), zones.end(), [&](const Zone& z) { return z.uid == uid; });
+        if (row != marked.end() && zone != zones.end() && zone->seat) rewards.insert(zone->monster + ", " + percent(row->second.chance) + (row->second.per_kill ? " per kill" : ""));
+    }
+    if (rewards.empty()) return {};
+    return "Mount: " + *rewards.begin() + (rewards.size() > 1 ? " and " + std::to_string(rewards.size() - 1) + " more" : "");
+}
+void draw_quest_tab() {
+    static std::string giver, text;
+    static uint64_t next = 0;
+    const auto window = request("ui.rows", {{"place", quest_tab}, {"rows", {{reward_row, {{"visible", !text.empty()}, {"text", text}}}}}});
+    if (!window.at("visible").get<bool>()) {
+        giver.clear();
+        text.clear();
+        return;
+    }
+    const auto uid = window.at("uid").get<std::string>();
+    const auto now = GetTickCount64();
+    if (uid == giver && now < next) return;
+    giver = uid;
+    next = now + 1000;
+    text.clear();
+    text = reward_text(uid);
+}
+void MT2FW_CALL on_render(void*, const char*, size_t) {
+    static std::string zone_reported, quest_reported;
 #ifdef MOUNTS_LAB
     try {
         stage_frame();
@@ -747,8 +877,7 @@ void MT2FW_CALL on_render(void*, const char*, size_t) {
         failure(std::string("Stage: ") + error.what());
     }
 #endif
-    if (!checkbox_added) return;
-    try {
+    if (checkbox_added) try {
 #ifdef MOUNTS_LAB
         static bool opened = false;
         if (void* const zone = lab_zone; zone && !opened && lab_signal(L"MOUNTS_LAB_WINDOW")) {
@@ -758,24 +887,16 @@ void MT2FW_CALL on_render(void*, const char*, size_t) {
             reinterpret_cast<void (*)(void*)>(image + 0x2d6010)(selection);
         }
 #endif
-        const auto draw = [] {
-            const bool usable = world_open && hooked && saved_read && std::any_of(zones.begin(), zones.end(), [](const Zone& z) { return z.uid == shown && z.seat; });
-            return request("ui.rows", {{"place", zone_window}, {"rows", {{checkbox, {{"visible", usable}, {"checked", usable && marked.contains(shown)}}}}}});
-        };
-        const auto window = draw();
-        if (!window.at("visible").get<bool>()) {
-            shown = 0;
-        } else if (const auto uid = std::stoull(window.at("uid").get<std::string>()); uid != shown) {
-            shown = uid;
-            draw();
-        } else if (const auto& clicked = window.at("clicked"); std::find(clicked.begin(), clicked.end(), checkbox) != clicked.end()) {
-            const bool on = window.at("checked").at(checkbox).get<bool>();
-            mark(uid, on);
-            log("info", "Zone " + std::to_string(uid) + (on ? " is a hunting ground now" : " is no hunting ground any more"));
-        }
-        reported.clear();
+        draw_zone_window();
+        zone_reported.clear();
     } catch (const std::exception& error) {
-        if (reported != error.what()) log("error", "Zone window: " + (reported = error.what()));
+        if (zone_reported != error.what()) log("error", "Zone window: " + (zone_reported = error.what()));
+    }
+    if (reward_added) try {
+        draw_quest_tab();
+        quest_reported.clear();
+    } catch (const std::exception& error) {
+        if (quest_reported != error.what()) log("error", "Quest tab: " + (quest_reported = error.what()));
     }
 }
 void report() {
@@ -845,12 +966,14 @@ void MT2FW_CALL on_world_leave(void*, const char*, size_t) {
     monsters.clear();
     zones.clear();
     marked.clear();
+    world_epoch = nullptr;
     effects.clear();  // the game frees them with the world
     skeletons.clear();
     std::lock_guard lock(gate);
     rides.clear();
     stable.clear();
     grounds.clear();
+    tallies.clear();
     owners.clear();
     owners_changed = false;
     marked_count = 0;
@@ -878,8 +1001,10 @@ extern "C" MT2FW_EXPORT int MT2FW_CALL MT2FW_PluginLoad(const MT2FW_Host* api) {
         define("speed", {{"type", "number"}, {"default", 1.8}, {"min", 1.0}, {"max", 4.0}, {"label", "Speed while riding"}});
         define("level", {{"type", "integer"}, {"default", 3}, {"min", 1}, {"max", 100}, {"label", "Level of the first mount"}});
         define("distance", {{"type", "number"}, {"default", 40.0}, {"min", 0.0}, {"max", 1000.0}, {"label", "Shortest trip to ride"}});
-        checkbox_added = request("ui.add_rows", {{"place", zone_window}, {"rows", Json::array({{{"id", checkbox}, {"type", "checkbox"}, {"text", "Hunting ground for mounts"}}})}}).get<bool>();
-        if (!checkbox_added) log("warn", "No room for the hunting ground checkbox in the zone window");
+        checkbox_added = request("ui.add_rows", {{"place", zone_window}, {"rows", {{{"id", checkbox}, {"type", "checkbox"}, {"text", "Hunting ground for mounts"}}, {{"id", way_button}, {"type", "button"}}, {{"id", chance_button}, {"type", "button"}}}}}).get<bool>();
+        if (!checkbox_added) log("warn", "No room for the hunting ground rows in the zone window");
+        reward_added = request("ui.add_rows", {{"place", quest_tab}, {"rows", Json::array({{{"id", reward_row}, {"type", "text"}}})}}).get<bool>();
+        if (!reward_added) log("warn", "No room for the mount reward in the Quests tab");
         tokens[0] = host->subscribe(host->context, "update", on_update, nullptr);
         tokens[1] = host->subscribe(host->context, "world_ready", on_world_ready, nullptr);
         tokens[2] = host->subscribe(host->context, "world_leave", on_world_leave, nullptr);

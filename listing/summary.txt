@@ -1,1 +1,1 @@
-Your subscribers ride the monsters of your world. Mark hunting grounds, and they tame their own mount by quest. Needs MT2 Mod Framework 0.8.0.
+Your subscribers ride the monsters of your world. Mark hunting grounds, and they tame their own mount by quest or with a lucky kill. Needs MT2 Mod Framework 0.8.0.
