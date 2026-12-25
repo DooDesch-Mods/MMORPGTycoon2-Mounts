@@ -2,7 +2,7 @@
 
 Subscribers in MMORPG Tycoon 2 ride the monsters of your world on long trips.
 
-> 🛟 **Need help or found a bug?** Get support at [support.doodesch.de/mounts](https://support.doodesch.de/mounts).
+> 🛟 **Need help or found a bug?** Get support at [support.doodesch.de/mmorpgtycoon2-mounts](https://support.doodesch.de/mmorpgtycoon2-mounts).
 
 ![MT2 Mounts - Your subscribers ride the monsters of your world](assets/brand/banner.png)
 
