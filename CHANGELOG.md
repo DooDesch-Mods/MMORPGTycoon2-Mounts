@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+
+### Fixed
+
+- With "Every kill", the chance button told far too few animals on the first day after loading a world.
+
 ## 0.2.0
 
 ### Added

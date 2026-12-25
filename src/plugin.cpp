@@ -33,7 +33,7 @@ namespace game {
 constexpr uintptr_t toon_vtable = 0x174b230;
 // The game tells every character that took part in a kill: (character, monster).
 constexpr uintptr_t defeated_monster = 0x3f0d60, defeated_slot = toon_vtable + 0x418;
-constexpr size_t monster_zone = 0x8d0, monster_zone_link = 0x8d8, zone_kills_today = 0x574;
+constexpr size_t monster_zone = 0x8d0, monster_zone_link = 0x8d8, zone_kills_today = 0x574, zone_days = 0x5d0, zone_day_count = 0x5d8;
 constexpr uintptr_t string_assign = 0x11cb680, remove_mount = 0x3a2270, set_animation = 0x34d30;
 constexpr uintptr_t evaluate = 0x3b0c0;  // skeleton instance: local to world matrices
 constexpr uintptr_t effect_load = 0x17e620, effect_manager = 0x50e7f0, effect_spawn = 0x189b90, effect_done = 0x188960, effect_remove = 0x189cc0;
@@ -413,7 +413,9 @@ void on_defeated(void* toon, void* monster) {
     std::lock_guard lock(gate);
     if (owners.contains(uid)) return;
     const auto zone_uid = at<uint64_t>(zone, game::uid);
-    tallies[zone_uid].add(at<int32_t>(zone, game::zone_kills_today));
+    const auto* const days = at<const int32_t*>(zone, game::zone_days);
+    const auto day_count = at<int32_t>(zone, game::zone_day_count);
+    tallies[zone_uid].add(at<int32_t>(zone, game::zone_kills_today), days && day_count > 0 ? days[day_count - 1] : 0);
     const auto ground = grounds.find(zone_uid);
     if (ground == grounds.end()) return;
 #ifdef MOUNTS_LAB

@@ -102,9 +102,12 @@ int main() {
     const Marked marked{{7, {}}, {9, {true, 0.05}}};
     check(marked_from_json(marked_to_json(marked)) == marked && marked_from_json({7, 9}) == Marked{{7, {}}, {9, {}}}, "hunting grounds survive saving, also those of 0.1");
     Tally tally;
-    for (int kill = 1; kill <= 5; ++kill) tally.add(kill);
-    tally.add(1);
+    for (int kill = 1; kill <= 5; ++kill) tally.add(kill, 0);
+    tally.add(1, 5);
     check(tally.today == 1 && tally.daily() == 5, "a new day keeps the kills of the last one");
+    Tally loaded;
+    loaded.add(34, 300);
+    check(loaded.today == 34 && loaded.daily() == 300, "a loaded world starts with the counters of the zone");
     Owners owners;
     check(tame(owners, 7, find_seat("bear")) && !tame(owners, 7, find_seat("wolf")) && owners.at(7) == find_seat("bear"), "a character keeps the first animal");
     check(!tame(owners, 8, nullptr) && tame(owners, 9, find_seat("wolf")), "only an animal with a seat can be tamed");

@@ -60,11 +60,16 @@ inline Marked marked_from_json(const nlohmann::json& rows) {
     return marked;
 }
 // Kills in a zone by subscribers without an animal. The game's own daily counter tells when a new day starts.
+// Before the first kill that the mod sees, the counters of the zone stand in for its own.
 struct Tally {
+    bool started = false;
     int counter = 0;
     double today = 0, yesterday = 0;
-    void add(int zone_counter) {
-        if (zone_counter < counter) yesterday = std::exchange(today, 0);
+    void add(int zone_counter, int zone_yesterday) {
+        if (!std::exchange(started, true)) {
+            today = zone_counter - 1;
+            yesterday = zone_yesterday;
+        } else if (zone_counter < counter) yesterday = std::exchange(today, 0);
         counter = zone_counter;
         ++today;
     }
