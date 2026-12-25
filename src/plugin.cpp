@@ -1010,9 +1010,9 @@ extern "C" MT2FW_EXPORT int MT2FW_CALL MT2FW_PluginLoad(const MT2FW_Host* api) {
     host = api;
     try {
         define("enabled", {{"type", "boolean"}, {"default", true}, {"label", "Characters ride monsters"}});
-        define("speed", {{"type", "number"}, {"default", 1.8}, {"min", 1.0}, {"max", 4.0}, {"label", "Speed while riding"}});
-        define("level", {{"type", "integer"}, {"default", 3}, {"min", 1}, {"max", 100}, {"label", "Level of the first mount"}});
-        define("distance", {{"type", "number"}, {"default", 40.0}, {"min", 0.0}, {"max", 1000.0}, {"label", "Shortest trip to ride"}});
+        define("speed", {{"type", "number"}, {"default", 1.8}, {"min", 1.0}, {"max", 4.0}, {"step", 0.1}, {"label", "Speed while riding"}, {"description", "Multiple of the walking speed."}});
+        define("level", {{"type", "integer"}, {"default", 3}, {"min", 1}, {"max", 100}, {"label", "Level of the first mount"}, {"description", "Characters below this level walk. A tamed animal has no level limit."}});
+        define("distance", {{"type", "number"}, {"default", 40.0}, {"min", 0.0}, {"max", 1000.0}, {"label", "Shortest trip to ride"}, {"description", "Shorter trips are walked."}});
         checkbox_added = request("ui.add_rows", {{"place", zone_window}, {"rows", {{{"id", checkbox}, {"type", "checkbox"}, {"text", "Hunting ground for mounts"}}, {{"id", way_button}, {"type", "button"}}, {{"id", chance_button}, {"type", "button"}}}}}).get<bool>();
         if (!checkbox_added) log("warn", "No room for the hunting ground rows in the zone window");
         reward_added = request("ui.add_rows", {{"place", quest_tab}, {"rows", Json::array({{{"id", reward_row}, {"type", "text"}}})}}).get<bool>();
