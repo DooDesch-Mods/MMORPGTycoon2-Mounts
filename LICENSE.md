@@ -57,7 +57,7 @@ license does not cover them. See THIRD_PARTY_NOTICES.md and the notices retained
 
 ## Permission
 
-Ask for permission at https://support.doodesch.de/mounts.
+Ask for permission at https://support.doodesch.de/mmorpgtycoon2-mounts.
 
 ## No warranty
 
