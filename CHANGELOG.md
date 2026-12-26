@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.2
+
+### Changed
+
+- The Mods window of MT2 Mod Framework 0.10.0 and newer shows a game icon for Mounts.
+- Short explanations next to the settings in the Mods window.
+- The riding speed changes in steps of 0.1.
+
 ## 0.2.1
 
 ### Fixed
