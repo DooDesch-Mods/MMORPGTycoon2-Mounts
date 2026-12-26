@@ -3,7 +3,7 @@
   "name": "Mounts",
   "description": "Characters ride the monsters of your world on long trips and travel faster.",
   "icon": "icon-monster_elite",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "api_version": "1.5.0",
   "type": "native",
   "entry": "MT2Mounts.dll",
